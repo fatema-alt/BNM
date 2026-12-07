@@ -1,0 +1,238 @@
+<?php
+
+namespace App\Filament\Resources;
+
+use App\Filament\Pages\PhotocardStudio;
+use App\Filament\Resources\ArticleResource\Pages;
+use App\Models\Article;
+use App\Models\Category;
+use Filament\Forms;
+use Filament\Forms\Form;
+use Filament\Resources\Resource;
+use Filament\Tables;
+use Filament\Tables\Table;
+use Illuminate\Support\Str;
+
+class ArticleResource extends Resource
+{
+    protected static ?string $model = Article::class;
+
+    protected static ?string $navigationIcon = 'heroicon-o-newspaper';
+
+    protected static ?string $navigationGroup = 'Editorial';
+
+    protected static ?int $navigationSort = 1;
+
+    public static function form(Form $form): Form
+    {
+        return $form
+            ->schema([
+                Forms\Components\Group::make()
+                    ->schema([
+                        Forms\Components\Section::make('Story Content')
+                            ->schema([
+                                Forms\Components\Grid::make(2)
+                                    ->schema([
+                                        Forms\Components\Select::make('locale')
+                                            ->label('Edition / Language')
+                                            ->options([
+                                                'bn' => 'বাংলা (Bangla)',
+                                                'en' => 'English',
+                                            ])
+                                            ->default('bn')
+                                            ->required(),
+                                        Forms\Components\Select::make('article_type')
+                                            ->label('Format')
+                                            ->options([
+                                                'standard' => 'Standard Article',
+                                                'video' => 'Video Report (16:9)',
+                                                'reel' => 'Reel / Short Video (9:16)',
+                                                'gallery' => 'Photo Gallery',
+                                            ])
+                                            ->default('standard')
+                                            ->live()
+                                            ->required(),
+                                    ]),
+                                Forms\Components\TextInput::make('kicker')
+                                    ->label('Kicker / Shoulder (e.g., বিশেষ প্রতিবেদন)')
+                                    ->maxLength(120),
+                                Forms\Components\TextInput::make('title')
+                                    ->label('Headline')
+                                    ->required()
+                                    ->maxLength(255)
+                                    ->live(onBlur: true)
+                                    ->afterStateUpdated(function (?string $state, Forms\Set $set, Forms\Get $get) {
+                                        if (blank($get('slug')) && filled($state)) {
+                                            $slug = Str::slug($state);
+                                            $set('slug', $slug !== '' ? $slug : 'news-' . Str::lower(Str::random(6)));
+                                        }
+                                    }),
+                                Forms\Components\TextInput::make('subtitle')
+                                    ->label('Subhead / Deck')
+                                    ->maxLength(255),
+                                Forms\Components\Textarea::make('excerpt')
+                                    ->label('Summary / Excerpt')
+                                    ->rows(3)
+                                    ->maxLength(500),
+                                Forms\Components\RichEditor::make('body')
+                                    ->label('Article Body')
+                                    ->required()
+                                    ->columnSpanFull(),
+                            ]),
+                        Forms\Components\Section::make('Media & Video')
+                            ->schema([
+                                Forms\Components\FileUpload::make('featured_image')
+                                    ->label('Featured Photo')
+                                    ->image()
+                                    ->directory('articles')
+                                    ->imageEditor(),
+                                Forms\Components\TextInput::make('featured_image_caption')
+                                    ->label('Photo Caption')
+                                    ->maxLength(255),
+                                Forms\Components\TextInput::make('video_url')
+                                    ->label('YouTube / Facebook Video URL')
+                                    ->url()
+                                    ->visible(fn (Forms\Get $get): bool => in_array($get('article_type'), ['video', 'reel'], true)),
+                            ]),
+                    ])
+                    ->columnSpan(['lg' => 2]),
+
+                Forms\Components\Group::make()
+                    ->schema([
+                        Forms\Components\Section::make('Publishing')
+                            ->schema([
+                                Forms\Components\Select::make('status')
+                                    ->options([
+                                        'draft' => 'Draft',
+                                        'in_review' => 'In Review',
+                                        'scheduled' => 'Scheduled',
+                                        'published' => 'Published',
+                                    ])
+                                    ->default('draft')
+                                    ->required(),
+                                Forms\Components\DateTimePicker::make('published_at')
+                                    ->label('Publish At')
+                                    ->default(now()),
+                                Forms\Components\Toggle::make('is_breaking')
+                                    ->label('Breaking News Ticker'),
+                                Forms\Components\Toggle::make('is_featured')
+                                    ->label('Featured Story'),
+                            ]),
+                        Forms\Components\Section::make('Classification & Bilingual Link')
+                            ->schema([
+                                Forms\Components\Select::make('category_id')
+                                    ->label('Category')
+                                    ->options(fn () => Category::query()->orderBy('sort_order')->get()->mapWithKeys(
+                                        fn (Category $cat) => [$cat->id => "{$cat->name_bn} ({$cat->name_en})"]
+                                    ))
+                                    ->searchable()
+                                    ->required(),
+                                Forms\Components\Select::make('author_id')
+                                    ->label('Reporter / Author')
+                                    ->relationship('author', 'name')
+                                    ->default(fn () => auth()->id())
+                                    ->searchable()
+                                    ->required(),
+                                Forms\Components\TextInput::make('dateline')
+                                    ->label('Dateline (e.g., নারায়ণগঞ্জ)')
+                                    ->maxLength(100),
+                                Forms\Components\Select::make('tags')
+                                    ->relationship('tags', 'name_bn')
+                                    ->multiple()
+                                    ->preload(),
+                                Forms\Components\TextInput::make('short_code')
+                                    ->label('Short URL Code')
+                                    ->helperText('Auto-generated if left blank (used for shareable short links).')
+                                    ->maxLength(12),
+                                Forms\Components\TextInput::make('translation_group_id')
+                                    ->label('Translation Group UUID')
+                                    ->helperText('Paste the same UUID on the Bangla and English versions to link them.'),
+                            ]),
+                    ])
+                    ->columnSpan(['lg' => 1]),
+            ])
+            ->columns(3);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->defaultSort('published_at', 'desc')
+            ->columns([
+                Tables\Columns\TextColumn::make('locale')
+                    ->badge()
+                    ->color(fn (string $state): string => $state === 'bn' ? 'success' : 'info')
+                    ->formatStateUsing(fn (string $state): string => $state === 'bn' ? 'বাংলা' : 'EN'),
+                Tables\Columns\TextColumn::make('title')
+                    ->searchable()
+                    ->limit(55)
+                    ->description(fn (Article $record): string => $record->kicker ?? ''),
+                Tables\Columns\TextColumn::make('category.name_bn')
+                    ->label('Category')
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('article_type')
+                    ->badge()
+                    ->label('Type'),
+                Tables\Columns\TextColumn::make('status')
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        'published' => 'success',
+                        'in_review' => 'warning',
+                        'scheduled' => 'info',
+                        default => 'gray',
+                    }),
+                Tables\Columns\IconColumn::make('is_breaking')
+                    ->boolean()
+                    ->label('Breaking'),
+                Tables\Columns\TextColumn::make('views_count')
+                    ->numeric()
+                    ->sortable()
+                    ->label('Views'),
+                Tables\Columns\TextColumn::make('published_at')
+                    ->dateTime('d M Y H:i')
+                    ->sortable(),
+            ])
+            ->filters([
+                Tables\Filters\SelectFilter::make('locale')
+                    ->options(['bn' => 'বাংলা', 'en' => 'English']),
+                Tables\Filters\SelectFilter::make('status')
+                    ->options([
+                        'draft' => 'Draft',
+                        'in_review' => 'In Review',
+                        'scheduled' => 'Scheduled',
+                        'published' => 'Published',
+                    ]),
+                Tables\Filters\SelectFilter::make('category_id')
+                    ->label('Category')
+                    ->relationship('category', 'name_bn'),
+            ])
+            ->actions([
+                Tables\Actions\Action::make('photocard')
+                    ->label('Photocard')
+                    ->icon('heroicon-o-photo')
+                    ->color('success')
+                    ->url(fn (Article $record): string => PhotocardStudio::getUrl(['article' => $record->id])),
+                Tables\Actions\Action::make('view_live')
+                    ->label('View')
+                    ->icon('heroicon-o-arrow-top-right-on-square')
+                    ->url(fn (Article $record): string => $record->localizedUrl())
+                    ->openUrlInNewTab()
+                    ->visible(fn (Article $record): bool => $record->status === 'published'),
+                Tables\Actions\EditAction::make(),
+            ])
+            ->bulkActions([
+                Tables\Actions\BulkActionGroup::make([
+                    Tables\Actions\DeleteBulkAction::make(),
+                ]),
+            ]);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => Pages\ListArticles::route('/'),
+            'create' => Pages\CreateArticle::route('/create'),
+            'edit' => Pages\EditArticle::route('/{record}/edit'),
+        ];
+    }
+}

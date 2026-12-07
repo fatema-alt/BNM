@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Filament\Pages;
+
+use App\Models\AiNewsApiUsage;
+use App\Models\AiNewsExceptionQueue;
+use App\Models\AiNewsGenerationLog;
+use App\Models\AiNewsProcessingJob;
+use App\Models\AiNewsSource;
+use App\Models\AiNewsSourceArticle;
+use App\Models\AiNewsSourceScan;
+use App\Services\AiNewsroom\SourceMonitorService;
+use Filament\Actions;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+
+class AiNewsroomDashboard extends Page
+{
+    protected static ?string $navigationIcon = 'heroicon-o-cpu-chip';
+
+    protected static ?string $navigationGroup = 'AI Newsroom';
+
+    protected static ?string $navigationLabel = 'AI Dashboard';
+
+    protected static ?string $title = 'AI Newsroom — Autonomous Control Center';
+
+    protected static ?int $navigationSort = 1;
+
+    protected static string $view = 'filament.pages.ai-newsroom-dashboard';
+
+    public string $dateRange = '7d';
+
+    public ?int $sourceFilter = null;
+
+    public string $languageFilter = 'all';
+
+    public string $statusFilter = 'all';
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Actions\Action::make('scan_now')
+                ->label('Scan Active Sources Now')
+                ->icon('heroicon-o-arrow-path')
+                ->color('success')
+                ->action(function (SourceMonitorService $monitor) {
+                    $sources = AiNewsSource::where('is_enabled', true)
+                        ->where('publishing_mode', '!=', 'disabled')
+                        ->get();
+
+                    $count = 0;
+                    foreach ($sources as $source) {
+                        $monitor->scanSource($source, dispatchInline: true);
+                        $count++;
+                    }
+
+                    Notification::make()
+                        ->title("Scanned {$count} active source(s)")
+                        ->success()
+                        ->send();
+                }),
+        ];
+    }
+
+    public function getStatsProperty(): array
+    {
+        $since = match ($this->dateRange) {
+            'today' => now()->startOfDay(),
+            '7d' => now()->subDays(7),
+            '30d' => now()->subDays(30),
+            default => null,
+        };
+
+        $sourceArticles = AiNewsSourceArticle::query()
+            ->when($since, fn ($q) => $q->where('created_at', '>=', $since))
+            ->when($this->sourceFilter, fn ($q) => $q->where('source_id', $this->sourceFilter))
+            ->when($this->statusFilter !== 'all', fn ($q) => $q->where('status', $this->statusFilter));
+
+        $logs = AiNewsGenerationLog::query()
+            ->when($since, fn ($q) => $q->where('created_at', '>=', $since))
+            ->when($this->sourceFilter, fn ($q) => $q->where('source_id', $this->sourceFilter));
+
+        $usage = AiNewsApiUsage::query()
+            ->when($since, fn ($q) => $q->where('usage_date', '>=', $since->toDateString()));
+
+        return [
+            'total_sources' => AiNewsSource::count(),
+            'active_sources' => AiNewsSource::where('is_enabled', true)->count(),
+            'detected_today' => AiNewsSourceArticle::whereDate('created_at', today())->count(),
+            'processed' => (clone $sourceArticles)->whereIn('status', ['published', 'review_hold', 'exception', 'metadata_only'])->count(),
+            'published' => (clone $logs)->where('publishing_status', 'published')->count(),
+            'awaiting_verification' => AiNewsExceptionQueue::where('status', 'open')->count(),
+            'duplicates' => AiNewsSourceScan::when($since, fn ($q) => $q->where('created_at', '>=', $since))->sum('duplicates_skipped'),
+            'failed_jobs' => AiNewsProcessingJob::where('status', 'failed')->when($since, fn ($q) => $q->where('created_at', '>=', $since))->count(),
+            'tokens_used' => (int) (clone $usage)->sum('tokens_used'),
+            'images_generated' => (int) (clone $usage)->sum('images_generated'),
+            'estimated_cost_usd' => round((float) (clone $usage)->sum('estimated_cost_usd'), 4),
+        ];
+    }
+
+    public function getRecentLogsProperty()
+    {
+        return AiNewsGenerationLog::with('source')
+            ->when($this->sourceFilter, fn ($q) => $q->where('source_id', $this->sourceFilter))
+            ->latest()
+            ->limit(12)
+            ->get();
+    }
+
+    public function getSourcesListProperty()
+    {
+        return AiNewsSource::orderBy('name')->get();
+    }
+}

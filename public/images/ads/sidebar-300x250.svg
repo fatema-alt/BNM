@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 250" width="300" height="250">
+  <rect width="300" height="250" rx="8" fill="#0F172A"/>
+  <rect x="0" y="0" width="300" height="8" fill="#006A4E"/>
+  <circle cx="150" cy="78" r="30" fill="#DC2626"/>
+  <polygon points="142,64 142,92 166,78" fill="#FFFFFF"/>
+  <text x="150" y="142" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#FFFFFF">Watch BNM Videos</text>
+  <text x="150" y="168" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#94A3B8">Subscribe on YouTube &amp; Facebook</text>
+  <rect x="65" y="190" width="170" height="34" rx="17" fill="#006A4E"/>
+  <text x="150" y="212" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">@bangladeshnewsmedia</text>
+</svg>

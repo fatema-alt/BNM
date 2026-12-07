@@ -1,0 +1,170 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
+
+class Article extends Model
+{
+    protected $fillable = [
+        'short_code',
+        'translation_group_id',
+        'locale',
+        'category_id',
+        'author_id',
+        'kicker',
+        'title',
+        'subtitle',
+        'seo_title',
+        'meta_description',
+        'focus_keywords',
+        'canonical_url',
+        'excerpt',
+        'body',
+        'featured_image',
+        'featured_image_caption',
+        'image_alt',
+        'article_type',
+        'video_url',
+        'dateline',
+        'source_attribution',
+        'source_url',
+        'status',
+        'is_breaking',
+        'is_featured',
+        'is_ai_generated',
+        'ai_image_metadata',
+        'published_at',
+        'views_count',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'is_breaking' => 'boolean',
+            'is_featured' => 'boolean',
+            'is_ai_generated' => 'boolean',
+            'ai_image_metadata' => 'array',
+            'published_at' => 'datetime',
+            'views_count' => 'integer',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Article $article) {
+            if (blank($article->short_code)) {
+                do {
+                    $code = Str::lower(Str::random(8));
+                } while (static::where('short_code', $code)->exists());
+
+                $article->short_code = $code;
+            }
+
+            if ($article->status === 'published' && blank($article->published_at)) {
+                $article->published_at = now();
+            }
+        });
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    public function author(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'author_id');
+    }
+
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class);
+    }
+
+    public function homepageSlots(): HasMany
+    {
+        return $this->hasMany(HomepageSlot::class);
+    }
+
+    public function scopePublished(Builder $query): Builder
+    {
+        return $query->where('status', 'published')
+            ->where(function (Builder $q) {
+                $q->whereNull('published_at')->orWhere('published_at', '<=', now());
+            });
+    }
+
+    public function scopeForLocale(Builder $query, string $locale): Builder
+    {
+        return $query->where('locale', $locale);
+    }
+
+    public function localizedUrl(): string
+    {
+        $categorySlug = $this->category?->slug ?? 'news';
+
+        if ($this->locale === 'en') {
+            return route('en.article.show', [
+                'category' => $categorySlug,
+                'shortCode' => $this->short_code,
+            ]);
+        }
+
+        return route('bn.article.show', [
+            'category' => $categorySlug,
+            'shortCode' => $this->short_code,
+        ]);
+    }
+
+    public function linkedTranslation(): ?self
+    {
+        if (blank($this->translation_group_id)) {
+            return null;
+        }
+
+        $targetLocale = $this->locale === 'bn' ? 'en' : 'bn';
+
+        return static::published()
+            ->where('translation_group_id', $this->translation_group_id)
+            ->where('locale', $targetLocale)
+            ->first();
+    }
+
+    public function imageUrl(): string
+    {
+        if (blank($this->featured_image)) {
+            return asset('images/bnm-placeholder.svg');
+        }
+
+        if (Str::startsWith($this->featured_image, ['http://', 'https://', '/'])) {
+            return $this->featured_image;
+        }
+
+        return asset('storage/' . ltrim($this->featured_image, '/'));
+    }
+
+    public function embedVideoUrl(): ?string
+    {
+        if (blank($this->video_url)) {
+            return null;
+        }
+
+        $url = trim($this->video_url);
+
+        if (preg_match('~(?:youtube\.com/(?:watch\?v=|shorts/|embed/)|youtu\.be/)([A-Za-z0-9_-]{6,})~', $url, $matches)) {
+            return 'https://www.youtube.com/embed/' . $matches[1];
+        }
+
+        if (Str::contains($url, 'facebook.com')) {
+            return 'https://www.facebook.com/plugins/video.php?href=' . urlencode($url) . '&show_text=false';
+        }
+
+        return $url;
+    }
+}
