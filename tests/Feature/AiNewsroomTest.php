@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AiNewsAutomationRule;
 use App\Models\AiNewsExceptionQueue;
 use App\Models\AiNewsProviderConfig;
+use App\Models\AiNewsSetting;
 use App\Models\AiNewsSource;
 use App\Models\AiNewsSourceArticle;
 use App\Models\Article;
@@ -352,5 +353,26 @@ XML;
         $this->assertTrue($resB['is_duplicate']);
         $this->assertSame('headline_similarity_event_match', $resB['reason']);
         $this->assertSame(2, $resA['event']->fresh()->source_count);
+    }
+
+    public function test_master_toggle_pauses_scanning_and_pipeline_when_turned_off(): void
+    {
+        $source = AiNewsSource::create([
+            'name' => 'Toggle Test Source',
+            'website_url' => 'https://93.184.216.34',
+            'feed_url' => 'https://93.184.216.34/feed.xml',
+            'source_type' => 'rss',
+            'permission_status' => 'authorized',
+        ]);
+
+        AiNewsSetting::setEnabled(false);
+        $this->assertFalse(AiNewsSetting::isEnabled());
+
+        $scan = app(SourceMonitorService::class)->scanSource($source, dispatchInline: true);
+        $this->assertSame('paused', $scan->status);
+        $this->assertSame(0, $scan->new_items);
+
+        AiNewsSetting::setEnabled(true);
+        $this->assertTrue(AiNewsSetting::isEnabled());
     }
 }

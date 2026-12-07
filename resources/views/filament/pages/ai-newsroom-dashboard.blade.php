@@ -1,6 +1,17 @@
 <x-filament-panels::page>
     @php($stats = $this->stats)
 
+    {{-- Master AI Newsroom Status Banner --}}
+    @if (! $this->isAiEnabled)
+        <div class="mb-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-200">
+            AI Newsroom is currently <strong>TURNED OFF (Paused)</strong>. Automatic scanning, AI writing, and auto-publishing are paused until you click <strong>Turn ON AI Newsroom</strong> above.
+        </div>
+    @else
+        <div class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
+            AI Newsroom is <strong>ACTIVE</strong>. Use the <strong>Turn OFF AI Newsroom</strong> button above anytime to pause all automation.
+        </div>
+    @endif
+
     {{-- Filters --}}
     <div class="mb-6 grid grid-cols-1 gap-3 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900 sm:grid-cols-3">
         <div>

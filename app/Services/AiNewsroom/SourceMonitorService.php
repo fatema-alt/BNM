@@ -3,6 +3,7 @@
 namespace App\Services\AiNewsroom;
 
 use App\Jobs\ProcessSourceArticleJob;
+use App\Models\AiNewsSetting;
 use App\Models\AiNewsSource;
 use App\Models\AiNewsSourceArticle;
 use App\Models\AiNewsSourceScan;
@@ -20,6 +21,16 @@ class SourceMonitorService
 
     public function scanSource(AiNewsSource $source, bool $dispatchInline = false): AiNewsSourceScan
     {
+        if (! AiNewsSetting::isEnabled()) {
+            return AiNewsSourceScan::create([
+                'source_id' => $source->id,
+                'status' => 'paused',
+                'error_message' => 'AI Newsroom master switch is turned OFF.',
+                'started_at' => now(),
+                'finished_at' => now(),
+            ]);
+        }
+
         $lock = Cache::lock("ai_newsroom:scan:{$source->id}", 300);
 
         if (! $lock->get()) {

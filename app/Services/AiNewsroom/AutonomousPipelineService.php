@@ -10,6 +10,7 @@ use App\Models\AiNewsGenerationLog;
 use App\Models\AiNewsImageGeneration;
 use App\Models\AiNewsProcessingJob;
 use App\Models\AiNewsProviderConfig;
+use App\Models\AiNewsSetting;
 use App\Models\AiNewsSourceArticle;
 use App\Models\Article;
 use App\Models\User;
@@ -30,6 +31,10 @@ class AutonomousPipelineService
 
     public function process(AiNewsSourceArticle $sourceArticle): void
     {
+        if (! AiNewsSetting::isEnabled()) {
+            return;
+        }
+
         $source = $sourceArticle->source;
         if (! $source || ! $source->is_enabled || $source->publishing_mode === 'disabled') {
             return;

@@ -6,6 +6,7 @@ use App\Models\AiNewsApiUsage;
 use App\Models\AiNewsExceptionQueue;
 use App\Models\AiNewsGenerationLog;
 use App\Models\AiNewsProcessingJob;
+use App\Models\AiNewsSetting;
 use App\Models\AiNewsSource;
 use App\Models\AiNewsSourceArticle;
 use App\Models\AiNewsSourceScan;
@@ -38,11 +39,32 @@ class AiNewsroomDashboard extends Page
 
     protected function getHeaderActions(): array
     {
+        $enabled = AiNewsSetting::isEnabled();
+
         return [
+            Actions\Action::make('toggle_ai_newsroom')
+                ->label($enabled ? 'Turn OFF AI Newsroom' : 'Turn ON AI Newsroom')
+                ->icon($enabled ? 'heroicon-o-pause-circle' : 'heroicon-o-play-circle')
+                ->color($enabled ? 'danger' : 'success')
+                ->requiresConfirmation()
+                ->modalHeading($enabled ? 'Turn OFF Autonomous AI Newsroom?' : 'Turn ON Autonomous AI Newsroom?')
+                ->modalDescription($enabled
+                    ? 'This will pause all automatic source scanning, AI writing, and auto-publishing until you turn it back on.'
+                    : 'This will resume automatic source scanning, AI writing, and auto-publishing.')
+                ->action(function () use ($enabled) {
+                    AiNewsSetting::setEnabled(! $enabled);
+
+                    Notification::make()
+                        ->title(! $enabled ? 'AI Newsroom Turned ON' : 'AI Newsroom Turned OFF (Paused)')
+                        ->status(! $enabled ? 'success' : 'warning')
+                        ->send();
+                }),
+
             Actions\Action::make('scan_now')
                 ->label('Scan Active Sources Now')
                 ->icon('heroicon-o-arrow-path')
                 ->color('success')
+                ->visible($enabled)
                 ->action(function (SourceMonitorService $monitor) {
                     $sources = AiNewsSource::where('is_enabled', true)
                         ->where('publishing_mode', '!=', 'disabled')
@@ -60,6 +82,11 @@ class AiNewsroomDashboard extends Page
                         ->send();
                 }),
         ];
+    }
+
+    public function getIsAiEnabledProperty(): bool
+    {
+        return AiNewsSetting::isEnabled();
     }
 
     public function getStatsProperty(): array
