@@ -21,23 +21,39 @@ class GeminiTextProvider implements AiTextProviderInterface
             urlencode($config->api_key)
         );
 
-        $response = Http::timeout($config->timeout_seconds)
-            ->post($endpoint, [
-                'systemInstruction' => [
-                    'parts' => [['text' => $systemPrompt]],
-                ],
-                'contents' => [
-                    ['role' => 'user', 'parts' => [['text' => $userPrompt]]],
-                ],
-                'generationConfig' => [
-                    'temperature' => $config->temperature,
-                    'maxOutputTokens' => $config->max_tokens,
-                    'responseMimeType' => 'application/json',
-                ],
-            ]);
+        $attempts = max(1, (int) $config->retry_limit);
+        $response = null;
 
-        if (! $response->successful()) {
-            throw new RuntimeException('Gemini API error: HTTP ' . $response->status());
+        for ($i = 1; $i <= $attempts; $i++) {
+            $response = Http::timeout($config->timeout_seconds)
+                ->post($endpoint, [
+                    'systemInstruction' => [
+                        'parts' => [['text' => $systemPrompt]],
+                    ],
+                    'contents' => [
+                        ['role' => 'user', 'parts' => [['text' => $userPrompt]]],
+                    ],
+                    'generationConfig' => [
+                        'temperature' => $config->temperature,
+                        'maxOutputTokens' => $config->max_tokens,
+                        'responseMimeType' => 'application/json',
+                    ],
+                ]);
+
+            if ($response->successful()) {
+                break;
+            }
+
+            if (! in_array($response->status(), [429, 500, 502, 503, 504], true) || $i === $attempts) {
+                break;
+            }
+
+            sleep($i * 2);
+        }
+
+        if (! $response || ! $response->successful()) {
+            $status = $response ? $response->status() : 'unknown';
+            throw new RuntimeException('Gemini API error: HTTP ' . $status);
         }
 
         $data = $response->json();
