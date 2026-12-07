@@ -108,6 +108,29 @@ XML;
         $this->actingAs($admin)->get('/admin/ai-newsroom-dashboard')->assertOk();
         $this->actingAs($admin)->get('/admin/ai-news-sources')->assertOk();
         $this->actingAs($admin)->get('/admin/ai-news-exception-queue')->assertOk()->assertSee('Exception Queue');
+
+        \Livewire\Livewire::actingAs($admin)
+            ->test(\App\Filament\Resources\AiNewsSourceResource\Pages\ManageAiNewsSources::class)
+            ->callAction('create', data: [
+                'name' => 'Filament Modal Source',
+                'source_type' => 'rss',
+                'website_url' => 'https://93.184.216.34',
+                'feed_url' => 'https://93.184.216.34/rss.xml',
+                'permission_status' => 'public_domain',
+                'reliability_rating' => 9,
+                'language' => 'en',
+                'target_language' => 'bn',
+                'country' => 'BD',
+                'scan_interval_minutes' => 15,
+                'publishing_mode' => 'review_required',
+                'writing_style' => 'professional_newspaper',
+                'rate_limit_per_hour' => 20,
+                'is_enabled' => true,
+                'generate_images' => true,
+            ])
+            ->assertHasNoActionErrors();
+
+        $this->assertDatabaseHas('ai_news_sources', ['name' => 'Filament Modal Source']);
     }
 
     public function test_insufficient_permission_source_holds_metadata_only_and_never_publishes(): void

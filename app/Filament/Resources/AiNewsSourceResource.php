@@ -5,8 +5,8 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\AiNewsSourceResource\Pages;
 use App\Models\AiNewsSource;
 use App\Models\Category;
+use App\Rules\SafeExternalUrl;
 use App\Services\AiNewsroom\SourceMonitorService;
-use App\Services\AiNewsroom\UrlSecurityValidator;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
@@ -28,14 +28,6 @@ class AiNewsSourceResource extends Resource
 
     public static function form(Form $form): Form
     {
-        $ssrfRule = function () {
-            return function (string $attribute, $value, \Closure $fail) {
-                if (filled($value) && ! app(UrlSecurityValidator::class)->isSafeUrl((string) $value)) {
-                    $fail('The URL is invalid or points to a blocked internal/private network address.');
-                }
-            };
-        };
-
         return $form->schema([
             Forms\Components\Section::make('Source Identity & Feed')
                 ->columns(2)
@@ -51,9 +43,9 @@ class AiNewsSourceResource extends Resource
                         ])
                         ->default('rss')
                         ->required(),
-                    Forms\Components\TextInput::make('website_url')->url()->required()->rules([$ssrfRule()]),
-                    Forms\Components\TextInput::make('feed_url')->url()->rules([$ssrfRule()]),
-                    Forms\Components\TextInput::make('api_endpoint')->url()->rules([$ssrfRule()]),
+                    Forms\Components\TextInput::make('website_url')->url()->required()->rules([new SafeExternalUrl()]),
+                    Forms\Components\TextInput::make('feed_url')->url()->rules([new SafeExternalUrl()]),
+                    Forms\Components\TextInput::make('api_endpoint')->url()->rules([new SafeExternalUrl()]),
                     Forms\Components\TextInput::make('api_key')->password()->revealable()->dehydrated(fn ($state) => filled($state)),
                 ]),
 
