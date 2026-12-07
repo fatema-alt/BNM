@@ -146,7 +146,7 @@ class Article extends Model
             return $this->featured_image;
         }
 
-        return asset('storage/' . ltrim($this->featured_image, '/'));
+        return url('/media/' . ltrim($this->featured_image, '/'));
     }
 
     public function embedVideoUrl(): ?string

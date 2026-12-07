@@ -53,6 +53,6 @@ class AdPlacement extends Model
             return $this->image_path;
         }
 
-        return asset('storage/' . ltrim($this->image_path, '/'));
+        return url('/media/' . ltrim($this->image_path, '/'));
     }
 }

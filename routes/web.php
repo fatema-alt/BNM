@@ -5,7 +5,7 @@ use App\Http\Controllers\PortalController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
-Route::get('/storage/{path}', function (string $path) {
+Route::get('/media/{path}', function (string $path) {
     if (str_contains($path, '..')) {
         abort(403);
     }
@@ -22,7 +22,7 @@ Route::get('/storage/{path}', function (string $path) {
     return response()->file($fullPath, array_merge($headers, [
         'Cache-Control' => 'public, max-age=31536000',
     ]));
-})->where('path', '.*')->name('storage.serve');
+})->where('path', '.*')->name('media.serve');
 
 Route::get('/sitemap.xml', [FeedController::class, 'sitemap'])->name('sitemap');
 Route::get('/news-sitemap.xml', [FeedController::class, 'newsSitemap'])->name('news-sitemap');
