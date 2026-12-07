@@ -25,6 +25,9 @@ class SourceMonitorService
             return AiNewsSourceScan::create([
                 'source_id' => $source->id,
                 'status' => 'paused',
+                'items_found' => 0,
+                'new_items' => 0,
+                'duplicates_skipped' => 0,
                 'error_message' => 'AI Newsroom master switch is turned OFF.',
                 'started_at' => now(),
                 'finished_at' => now(),
