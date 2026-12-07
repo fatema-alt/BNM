@@ -3,6 +3,26 @@
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\PortalController;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
+
+Route::get('/storage/{path}', function (string $path) {
+    if (str_contains($path, '..')) {
+        abort(403);
+    }
+
+    $disk = Storage::disk('public');
+    if (! $disk->exists($path)) {
+        abort(404);
+    }
+
+    $fullPath = $disk->path($path);
+    $ext = strtolower(pathinfo($fullPath, PATHINFO_EXTENSION));
+    $headers = $ext === 'svg' ? ['Content-Type' => 'image/svg+xml'] : [];
+
+    return response()->file($fullPath, array_merge($headers, [
+        'Cache-Control' => 'public, max-age=31536000',
+    ]));
+})->where('path', '.*')->name('storage.serve');
 
 Route::get('/sitemap.xml', [FeedController::class, 'sitemap'])->name('sitemap');
 Route::get('/news-sitemap.xml', [FeedController::class, 'newsSitemap'])->name('news-sitemap');

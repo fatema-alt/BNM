@@ -92,4 +92,16 @@ class NewsPortalTest extends TestCase
             ->assertOk()
             ->assertSee('BNM Facebook Photocard Studio');
     }
+
+    public function test_public_storage_route_serves_ai_svg_images_and_blocks_traversal(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        \Illuminate\Support\Facades\Storage::disk('public')->put('ai-newsroom/test-img.svg', '<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+
+        $this->get('/storage/ai-newsroom/test-img.svg')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/svg+xml');
+
+        $this->get('/storage/../.env')->assertStatus(403);
+    }
 }
