@@ -1,0 +1,23 @@
+{
+  "resources/css/app.css": {
+    "file": "assets/app-Otirqo_x.css",
+    "src": "resources/css/app.css",
+    "isEntry": true,
+    "name": "app",
+    "names": [
+      "app.css"
+    ]
+  },
+  "resources/js/app.js": {
+    "file": "assets/app-BRb90cA6.js",
+    "name": "app",
+    "src": "resources/js/app.js",
+    "isEntry": true
+  },
+  "resources/js/photocard.js": {
+    "file": "assets/photocard-Cldg5PDG.js",
+    "name": "photocard",
+    "src": "resources/js/photocard.js",
+    "isEntry": true
+  }
+}
