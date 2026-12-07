@@ -141,14 +141,14 @@ class AutonomousPipelineService
             // Re-run category mapper with both source and generated text + AI-suggested slug
             $resolvedCategory = $this->categoryMapper->resolveCategory(
                 $source,
-                trim($sourceArticle->original_headline . ' ' . ($written['headline'] ?? '')),
-                trim(($sourceArticle->permitted_excerpt ?? '') . ' ' . ($written['summary'] ?? '')),
-                $written['suggested_category_slug'] ?? null
+                trim($sourceArticle->original_headline . ' ' . $this->toText($written['headline'] ?? '')),
+                trim(($sourceArticle->permitted_excerpt ?? '') . ' ' . $this->toText($written['summary'] ?? '')),
+                $this->toText($written['suggested_category_slug'] ?? '')
             );
 
             // 5. Quality & Safety Check
             $bodyHtml = $this->composeArticleHtml($written);
-            $headline = trim((string) ($written['headline'] ?? ''));
+            $headline = trim($this->toText($written['headline'] ?? ''));
             if (mb_strlen($headline) < 8 || mb_strlen(strip_tags($bodyHtml)) < 80 || str_contains($bodyHtml, 'untrusted_source_data')) {
                 $sourceArticle->update(['status' => 'exception']);
                 $this->holdException($sourceArticle, null, 'safety_check_failed', 'high', 'Generated article failed quality or prompt-safety validation.');
@@ -183,16 +183,16 @@ class AutonomousPipelineService
                     'locale' => $targetLocale,
                     'category_id' => $resolvedCategory['category_id'],
                     'author_id' => $authorId,
-                    'kicker' => Str::limit((string) ($written['kicker'] ?? ''), 100, ''),
+                    'kicker' => Str::limit($this->toText($written['kicker'] ?? ''), 100, ''),
                     'title' => Str::limit($headline, 250, ''),
-                    'subtitle' => Str::limit((string) ($written['alternative_headline'] ?? ''), 250, ''),
-                    'excerpt' => Str::limit((string) ($written['summary'] ?? ''), 480, ''),
+                    'subtitle' => Str::limit($this->toText($written['alternative_headline'] ?? ''), 250, ''),
+                    'excerpt' => Str::limit($this->toText($written['summary'] ?? ''), 480, ''),
                     'body' => $bodyHtml,
                     'featured_image' => $imageOutcome['path'],
                     'featured_image_caption' => $targetLocale === 'bn'
                         ? 'প্রতীকী সম্পাদনা চিত্র · এআই নিউজরুম'
                         : 'Illustrative Editorial Artwork · AI Newsroom',
-                    'image_alt' => Str::limit((string) ($written['image_alt'] ?? $headline), 140, ''),
+                    'image_alt' => Str::limit($this->toText($written['image_alt'] ?? $headline), 140, ''),
                     'article_type' => 'standard',
                     'dateline' => $source->country === 'BD' ? ($targetLocale === 'bn' ? 'ঢাকা' : 'Dhaka') : $source->country,
                     'source_attribution' => $source->name,
@@ -398,7 +398,7 @@ PROMPT;
         }
 
         $imageProvider = $this->providerFactory->makeImageProvider($imageConfig);
-        $prompt = trim((string) ($written['image_prompt'] ?? 'Editorial illustration for news story: ' . $sourceArticle->original_headline));
+        $prompt = trim($this->toText($written['image_prompt'] ?? 'Editorial illustration for news story: ' . $sourceArticle->original_headline));
         $prompt .= ' — Clearly illustrative editorial artwork, no fabricated documentary photo, no real person likeness.';
 
         $maxAttempts = max(1, (int) $imageConfig->retry_limit);
@@ -418,7 +418,7 @@ PROMPT;
                     'style' => $imageConfig->image_style,
                     'aspect_ratio' => '16:9',
                     'local_path' => $filename,
-                    'alt_text' => Str::limit((string) ($written['image_alt'] ?? $sourceArticle->original_headline), 140, ''),
+                    'alt_text' => Str::limit($this->toText($written['image_alt'] ?? $sourceArticle->original_headline), 140, ''),
                     'provider_response_id' => $generated['provider_response_id'],
                     'cost_estimate_usd' => $generated['cost_usd'],
                     'attempts' => $attempt,
@@ -465,33 +465,57 @@ PROMPT;
     protected function composeArticleHtml(array $written): string
     {
         $parts = [];
-        if (filled($written['introduction'] ?? null)) {
-            $parts[] = '<p>' . e((string) $written['introduction']) . '</p>';
+        $intro = $this->toText($written['introduction'] ?? '');
+        if ($intro !== '') {
+            $parts[] = '<p>' . e($intro) . '</p>';
         }
 
         foreach ((array) ($written['body_sections'] ?? []) as $section) {
             if (! is_array($section)) {
+                if (is_scalar($section) && (string) $section !== '') {
+                    $parts[] = '<p>' . e((string) $section) . '</p>';
+                }
+
                 continue;
             }
-            if (filled($section['subheading'] ?? null)) {
-                $parts[] = '<h3>' . e((string) $section['subheading']) . '</h3>';
+            $sub = $this->toText($section['subheading'] ?? '');
+            if ($sub !== '') {
+                $parts[] = '<h3>' . e($sub) . '</h3>';
             }
-            if (filled($section['paragraph'] ?? null)) {
-                $parts[] = '<p>' . e((string) $section['paragraph']) . '</p>';
+            $para = $this->toText($section['paragraph'] ?? '');
+            if ($para !== '') {
+                $parts[] = '<p>' . e($para) . '</p>';
             }
         }
 
         $facts = array_filter((array) ($written['important_facts'] ?? []));
         if (! empty($facts)) {
-            $items = array_map(fn ($f) => '<li>' . e((string) $f) . '</li>', $facts);
+            $items = array_map(fn ($f) => '<li>' . e($this->toText($f)) . '</li>', $facts);
             $parts[] = '<ul>' . implode('', $items) . '</ul>';
         }
 
-        if (filled($written['conclusion'] ?? null)) {
-            $parts[] = '<p>' . e((string) $written['conclusion']) . '</p>';
+        $conclusion = $this->toText($written['conclusion'] ?? '');
+        if ($conclusion !== '') {
+            $parts[] = '<p>' . e($conclusion) . '</p>';
         }
 
         return implode("\n", $parts);
+    }
+
+    private function toText(mixed $value, string $separator = ' '): string
+    {
+        if (is_array($value)) {
+            $flat = [];
+            array_walk_recursive($value, function ($item) use (&$flat) {
+                if (is_scalar($item) && (string) $item !== '') {
+                    $flat[] = (string) $item;
+                }
+            });
+
+            return implode($separator, $flat);
+        }
+
+        return (string) ($value ?? '');
     }
 
     protected function holdException(

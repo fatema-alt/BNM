@@ -14,14 +14,14 @@ class SeoGeneratorService
      */
     public function buildSeoFields(array $generated, Article $article): array
     {
-        $seoTitle = Str::limit((string) ($generated['seo_title'] ?? $article->title), 70, '');
+        $seoTitle = Str::limit($this->toText($generated['seo_title'] ?? $article->title), 70, '');
         $metaDescription = Str::limit(
-            (string) ($generated['meta_description'] ?? $article->excerpt ?? strip_tags($article->body)),
+            $this->toText($generated['meta_description'] ?? $article->excerpt ?? strip_tags($article->body)),
             158,
             '...'
         );
-        $focusKeywords = Str::limit((string) ($generated['focus_keywords'] ?? ''), 180, '');
-        $imageAlt = Str::limit((string) ($generated['image_alt'] ?? $article->title), 140, '');
+        $focusKeywords = Str::limit($this->toText($generated['focus_keywords'] ?? ''), 180, '');
+        $imageAlt = Str::limit($this->toText($generated['image_alt'] ?? $article->title), 140, '');
 
         return [
             'seo_title' => $seoTitle,
@@ -30,6 +30,22 @@ class SeoGeneratorService
             'image_alt' => $imageAlt,
             'canonical_url' => $article->localizedUrl(),
         ];
+    }
+
+    private function toText(mixed $value): string
+    {
+        if (is_array($value)) {
+            $flat = [];
+            array_walk_recursive($value, function ($item) use (&$flat) {
+                if (is_scalar($item) && (string) $item !== '') {
+                    $flat[] = (string) $item;
+                }
+            });
+
+            return implode(', ', $flat);
+        }
+
+        return (string) ($value ?? '');
     }
 
     /**
