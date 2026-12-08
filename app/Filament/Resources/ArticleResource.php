@@ -205,6 +205,8 @@ class ArticleResource extends Resource
                 Tables\Filters\SelectFilter::make('category_id')
                     ->label('Category')
                     ->relationship('category', 'name_bn'),
+                Tables\Filters\TernaryFilter::make('is_ai_generated')
+                    ->label('AI Generated'),
             ])
             ->actions([
                 Tables\Actions\Action::make('photocard')
@@ -222,6 +224,12 @@ class ArticleResource extends Resource
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
+                    Tables\Actions\BulkAction::make('unpublish')
+                        ->label('Move to Draft (Unpublish)')
+                        ->icon('heroicon-o-archive-box')
+                        ->color('warning')
+                        ->requiresConfirmation()
+                        ->action(fn ($records) => $records->each->update(['status' => 'draft'])),
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
             ]);

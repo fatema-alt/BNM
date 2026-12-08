@@ -34,4 +34,24 @@ class AiNewsSetting extends Model
 
         Cache::forget('ai_newsroom_enabled');
     }
+
+    public static function getValue(string $key, ?string $default = null): ?string
+    {
+        return Cache::remember("bnm_setting:{$key}", 300, function () use ($key, $default): ?string {
+            if (! Schema::hasTable('ai_news_settings')) {
+                return $default;
+            }
+
+            return static::where('key', $key)->value('value') ?? $default;
+        });
+    }
+
+    public static function setValue(string $key, ?string $value): void
+    {
+        if (Schema::hasTable('ai_news_settings')) {
+            static::updateOrCreate(['key' => $key], ['value' => $value]);
+        }
+
+        Cache::forget("bnm_setting:{$key}");
+    }
 }

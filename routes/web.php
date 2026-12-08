@@ -28,6 +28,11 @@ Route::get('/sitemap.xml', [FeedController::class, 'sitemap'])->name('sitemap');
 Route::get('/news-sitemap.xml', [FeedController::class, 'newsSitemap'])->name('news-sitemap');
 Route::get('/rss', [FeedController::class, 'rss'])->defaults('locale', 'bn')->name('bn.rss');
 Route::get('/en/rss', [FeedController::class, 'rss'])->defaults('locale', 'en')->name('en.rss');
+Route::get('/ads.txt', function () {
+    $content = \App\Models\AiNewsSetting::getValue('ads_txt_content', '') ?? '';
+
+    return response($content, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+})->name('ads.txt');
 
 // English Edition Routes
 Route::prefix('en')->name('en.')->group(function () {

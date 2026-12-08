@@ -1,2 +1,6 @@
 User-agent: *
-Disallow:
+Disallow: /admin
+Disallow: /livewire
+
+Sitemap: https://bangladeshnewsmedia.net/sitemap.xml
+Sitemap: https://bangladeshnewsmedia.net/news-sitemap.xml

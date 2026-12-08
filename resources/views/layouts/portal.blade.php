@@ -27,6 +27,12 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
+    @if ($googleVerification = \App\Models\AiNewsSetting::getValue('google_site_verification'))
+        <meta name="google-site-verification" content="{{ $googleVerification }}">
+    @endif
+    @if ($adsenseClient = \App\Models\AiNewsSetting::getValue('adsense_client_id'))
+        <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ $adsenseClient }}" crossorigin="anonymous"></script>
+    @endif
     @stack('head')
 </head>
 <body class="min-h-screen bg-white text-gray-900 transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100">

@@ -104,4 +104,23 @@ class NewsPortalTest extends TestCase
 
         $this->get('/media/../.env')->assertStatus(403);
     }
+
+    public function test_seo_adsense_settings_and_ads_txt_work(): void
+    {
+        \App\Models\AiNewsSetting::setValue('google_site_verification', 'test-verify-123');
+        \App\Models\AiNewsSetting::setValue('adsense_client_id', 'ca-pub-9999999999999999');
+        \App\Models\AiNewsSetting::setValue('ads_txt_content', 'google.com, pub-9999999999999999, DIRECT, f08c47fec0942fa0');
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('test-verify-123')
+            ->assertSee('ca-pub-9999999999999999');
+
+        $this->get('/ads.txt')
+            ->assertOk()
+            ->assertSee('pub-9999999999999999');
+
+        $admin = User::where('email', 'admin@bangladeshnewsmedia.net')->firstOrFail();
+        $this->actingAs($admin)->get('/admin/site-seo-settings')->assertOk();
+    }
 }
