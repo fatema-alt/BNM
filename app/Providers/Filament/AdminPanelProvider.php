@@ -30,7 +30,6 @@ class AdminPanelProvider extends PanelProvider
             ->brandName('BNM Newsroom')
             ->favicon(asset('images/bnm-logo.jpg'))
             ->darkMode(true, true)
-            ->sidebarCollapsibleOnDesktop()
             ->databaseNotifications()
             ->colors([
                 'primary' => Color::Emerald,

@@ -1,64 +1,98 @@
 <x-filament-panels::page>
-    <div class="space-y-6">
+    <style>
+        .bnm-dash { display: flex; flex-direction: column; gap: 22px; font-family: Inter, "Hind Siliguri", system-ui, sans-serif; }
+        .bnm-dash-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+        .bnm-dash-title { margin: 0; font-size: 26px; font-weight: 700; color: #f4f4f5; letter-spacing: -0.02em; }
+        .bnm-dash-sub { margin-top: 4px; font-size: 13px; color: #a1a1aa; }
+        .bnm-dash-role { color: #34d399; font-weight: 600; }
+        .bnm-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+        .bnm-btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            min-height: 40px; padding: 0 15px; border-radius: 8px; font-size: 13px; font-weight: 600;
+            border: 1px solid #33333a; background: #16161a; color: #f4f4f5; text-decoration: none; cursor: pointer;
+            transition: background 0.15s, border-color 0.15s;
+        }
+        .bnm-btn:hover { background: #1e1e24; border-color: #4b4b55; }
+        .bnm-btn-pri { background: #34d399; border-color: #34d399; color: #04130d; }
+        .bnm-btn-pri:hover { background: #10b981; border-color: #10b981; }
+        .bnm-btn-danger { color: #f87171; border-color: rgba(248, 113, 113, 0.3); }
+        .bnm-btn-danger:hover { background: rgba(248, 113, 113, 0.1); }
+        .bnm-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+        .bnm-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+        .bnm-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+        @media (max-width: 1100px) { .bnm-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bnm-grid-3 { grid-template-columns: 1fr; } }
+        @media (max-width: 760px) { .bnm-grid-4, .bnm-grid-2 { grid-template-columns: 1fr; } }
+        .bnm-card { background: #121214; border: 1px solid #26262b; border-radius: 12px; padding: 20px; }
+        .bnm-card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+        .bnm-card h3 { margin: 0; font-size: 15px; font-weight: 600; color: #f4f4f5; }
+        .bnm-kpi-label { font-size: 13px; color: #a1a1aa; }
+        .bnm-kpi-val { margin-top: 6px; font-size: 32px; font-weight: 700; color: #f4f4f5; line-height: 1.15; }
+        .bnm-kpi-sub { margin-top: 6px; font-size: 12px; color: #a1a1aa; }
+        .bnm-progress { height: 6px; width: 100%; background: #26262b; border-radius: 999px; margin-top: 10px; overflow: hidden; }
+        .bnm-progress-bar { height: 100%; border-radius: 999px; background: #34d399; }
+        .bnm-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            padding: 11px 0; border-top: 1px solid #26262b; font-size: 14px; color: #e4e4e7; text-decoration: none;
+        }
+        .bnm-row:first-child { border-top: none; padding-top: 4px; }
+        .bnm-row:hover { color: #34d399; }
+        .bnm-pill { font-size: 11px; padding: 3px 10px; border-radius: 999px; font-weight: 600; white-space: nowrap; }
+        .bnm-pill-amber { background: #3a2a0a; color: #fbbf24; }
+        .bnm-pill-red { background: #3a1414; color: #f87171; }
+        .bnm-mini-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+        .bnm-mini-box {
+            display: block; padding: 12px; border-radius: 8px; border: 1px solid #26262b;
+            background: #16161a; text-decoration: none; transition: border-color 0.15s;
+        }
+        .bnm-mini-box:hover { border-color: #34d399; }
+        .bnm-health {
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+            background: #121214; border: 1px solid #26262b; border-radius: 12px; padding: 14px 20px; font-size: 13px; color: #a1a1aa;
+        }
+        .bnm-health strong { color: #f4f4f5; }
+    </style>
+
+    <div class="bnm-dash">
         {{-- Greeting & Quick Action Bar --}}
-        <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="bnm-dash-head">
             <div>
-                <h2 class="text-2xl font-bold tracking-tight text-gray-950 dark:text-white">
-                    {{ $greeting }}, {{ $user?->name ?? 'Editor' }}
-                </h2>
-                <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
+                <h2 class="bnm-dash-title">{{ $greeting }}, {{ $user?->name ?? 'Editor' }}</h2>
+                <div class="bnm-dash-sub">
                     {{ now()->format('l, j F Y') }} &middot;
-                    <span class="font-medium text-emerald-600 dark:text-emerald-400">{{ ucfirst(str_replace('_', ' ', (string) ($user?->role ?? 'Editor'))) }}</span>
+                    <span class="bnm-dash-role">{{ ucfirst(str_replace('_', ' ', (string) ($user?->role ?? 'Editor'))) }}</span>
                     &middot; {{ $draftsCount }} draft(s) in queue
-                </p>
+                </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2.5">
-                <a href="{{ url('/admin/articles/create') }}"
-                   class="inline-flex min-h-[40px] items-center rounded-lg bg-emerald-500 px-4 text-sm font-semibold text-gray-950 transition hover:bg-emerald-400">
-                    + New Article
-                </a>
-                <a href="{{ url('/admin/breaking-tickers') }}"
-                   class="inline-flex min-h-[40px] items-center rounded-lg border border-gray-200 bg-white px-3.5 text-sm font-semibold text-red-600 transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-red-400 dark:hover:bg-gray-800">
-                    Breaking News
-                </a>
-                <a href="{{ url('/admin/photocard-studio') }}"
-                   class="inline-flex min-h-[40px] items-center rounded-lg border border-gray-200 bg-white px-3.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800">
-                    Photocard
-                </a>
-                <button type="button" wire:click="scanSourcesNow"
-                        class="inline-flex min-h-[40px] items-center rounded-lg border border-gray-200 bg-white px-3.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800">
-                    Scan Sources Now
-                </button>
-                <a href="{{ url('/') }}" target="_blank"
-                   class="inline-flex min-h-[40px] items-center rounded-lg border border-gray-200 bg-white px-3.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800">
-                    View Site ↗
-                </a>
+            <div class="bnm-actions">
+                <a href="{{ url('/admin/articles/create') }}" class="bnm-btn bnm-btn-pri">+ New Article</a>
+                <a href="{{ url('/admin/breaking-tickers') }}" class="bnm-btn bnm-btn-danger">Breaking News</a>
+                <a href="{{ url('/admin/photocard-studio') }}" class="bnm-btn">Photocard</a>
+                <button type="button" wire:click="scanSourcesNow" class="bnm-btn">Scan Sources Now</button>
+                <a href="{{ url('/') }}" target="_blank" class="bnm-btn">View Site ↗</a>
             </div>
         </div>
 
         {{-- 4 KPI Cards --}}
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div class="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-                <div class="text-xs font-medium text-gray-500 dark:text-gray-400">Published today</div>
-                <div class="mt-1 text-3xl font-bold text-gray-950 dark:text-white">{{ number_format($publishedToday) }}</div>
-                <div class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                    {{ $aiPublishedToday }} AI-assisted, {{ $reporterPublishedToday }} reporters
-                </div>
+        <div class="bnm-grid-4">
+            <div class="bnm-card">
+                <div class="bnm-kpi-label">Published today</div>
+                <div class="bnm-kpi-val">{{ number_format($publishedToday) }}</div>
+                <div class="bnm-kpi-sub">{{ $aiPublishedToday }} AI-assisted, {{ $reporterPublishedToday }} reporters</div>
             </div>
 
-            <div class="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-                <div class="text-xs font-medium text-gray-500 dark:text-gray-400">Views today (7d: {{ number_format($views7d) }})</div>
-                <div class="mt-1 text-3xl font-bold text-gray-950 dark:text-white">{{ number_format($viewsToday) }}</div>
-                <div class="mt-1 text-xs font-medium {{ $viewsDeltaPct >= 0 ? 'text-emerald-500' : 'text-red-400' }}">
+            <div class="bnm-card">
+                <div class="bnm-kpi-label">Views today (7d: {{ number_format($views7d) }})</div>
+                <div class="bnm-kpi-val">{{ number_format($viewsToday) }}</div>
+                <div class="bnm-kpi-sub" style="color: {{ $viewsDeltaPct >= 0 ? '#34d399' : '#f87171' }}; font-weight: 600;">
                     {{ $viewsDeltaPct >= 0 ? '+' : '' }}{{ $viewsDeltaPct }}% vs yesterday
                 </div>
             </div>
 
-            <div class="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-                <div class="text-xs font-medium text-gray-500 dark:text-gray-400">Open exceptions</div>
-                <div class="mt-1 text-3xl font-bold {{ $openExceptions > 0 ? 'text-amber-500' : 'text-emerald-500' }}">{{ $openExceptions }}</div>
-                <div class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+            <div class="bnm-card">
+                <div class="bnm-kpi-label">Open exceptions</div>
+                <div class="bnm-kpi-val" style="color: {{ $openExceptions > 0 ? '#fbbf24' : '#34d399' }};">{{ $openExceptions }}</div>
+                <div class="bnm-kpi-sub">
                     @if($oldestException)
                         Oldest waiting {{ $oldestException->created_at?->diffForHumans(short: true) }}
                     @else
@@ -67,136 +101,138 @@
                 </div>
             </div>
 
-            <div class="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-                <div class="text-xs font-medium text-gray-500 dark:text-gray-400">AI budget used (month)</div>
-                <div class="mt-1 text-3xl font-bold text-gray-950 dark:text-white">
-                    ${{ number_format($monthlySpend, 2) }} <span class="text-base font-normal text-gray-400">/ ${{ number_format($monthlyBudget, 0) }}</span>
+            <div class="bnm-card">
+                <div class="bnm-kpi-label">AI budget used (month)</div>
+                <div class="bnm-kpi-val">
+                    ${{ number_format($monthlySpend, 2) }} <span style="font-size: 16px; font-weight: 400; color: #a1a1aa;">/ ${{ number_format($monthlyBudget, 0) }}</span>
                 </div>
-                <div class="mt-2.5 h-1.5 w-full rounded-full bg-gray-200 dark:bg-gray-800">
-                    <div class="h-1.5 rounded-full {{ $budgetPct > 85 ? 'bg-red-500' : 'bg-emerald-500' }}" style="width: {{ $budgetPct }}%"></div>
+                <div class="bnm-progress">
+                    <div class="bnm-progress-bar" style="width: {{ $budgetPct }}%; background: {{ $budgetPct > 85 ? '#f87171' : '#34d399' }};"></div>
                 </div>
             </div>
         </div>
 
         {{-- Needs Attention + Top Articles Today --}}
-        <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            <div class="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-                <h3 class="mb-3 text-sm font-semibold text-gray-950 dark:text-white">Needs attention</h3>
-                <div class="divide-y divide-gray-100 dark:divide-gray-800">
+        <div class="bnm-grid-2">
+            <div class="bnm-card">
+                <div class="bnm-card-head">
+                    <h3>Needs attention</h3>
+                </div>
+                <div>
                     @forelse($attentionItems as $item)
-                        <a href="{{ $item['url'] }}" class="flex items-center justify-between gap-3 py-3 text-sm transition hover:opacity-80">
-                            <span class="text-gray-700 dark:text-gray-200">{{ $item['text'] }}</span>
-                            <span class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $item['tone'] === 'red' ? 'bg-red-500/15 text-red-500' : 'bg-amber-500/15 text-amber-500' }}">
+                        <a href="{{ $item['url'] }}" class="bnm-row">
+                            <span>{{ $item['text'] }}</span>
+                            <span class="bnm-pill {{ $item['tone'] === 'red' ? 'bnm-pill-red' : 'bnm-pill-amber' }}">
                                 {{ $item['badge'] }}
                             </span>
                         </a>
                     @empty
-                        <div class="py-4 text-sm text-emerald-600 dark:text-emerald-400">
+                        <div style="padding: 12px 0; font-size: 14px; color: #34d399;">
                             All queues and feeds are healthy. No urgent items right now.
                         </div>
                     @endforelse
                 </div>
             </div>
 
-            <div class="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-                <div class="mb-3 flex items-center justify-between">
-                    <h3 class="text-sm font-semibold text-gray-950 dark:text-white">Top articles today</h3>
-                    <a href="{{ url('/admin/analytics-dashboard') }}" class="text-xs font-semibold text-emerald-500 hover:underline">Full Analytics →</a>
+            <div class="bnm-card">
+                <div class="bnm-card-head">
+                    <h3>Top articles today</h3>
+                    <a href="{{ url('/admin/analytics-dashboard') }}" style="font-size: 12px; font-weight: 600; color: #34d399; text-decoration: none;">Full Analytics →</a>
                 </div>
-                <div class="divide-y divide-gray-100 dark:divide-gray-800">
+                <div>
                     @forelse($topArticles as $idx => $article)
-                        <a href="{{ $article['url'] }}" class="flex items-center justify-between gap-3 py-3 text-sm transition hover:opacity-80">
-                            <div class="flex min-w-0 items-center gap-3">
-                                <span class="w-4 shrink-0 text-xs font-semibold text-gray-400">{{ $idx + 1 }}</span>
-                                <span class="truncate text-gray-800 dark:text-gray-100">{{ $article['title'] }}</span>
-                            </div>
-                            <span class="shrink-0 text-xs font-medium text-gray-500 dark:text-gray-400">
-                                {{ number_format($article['views']) }} views
+                        <a href="{{ $article['url'] }}" class="bnm-row">
+                            <span style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+                                <span style="color: #71717a; font-weight: 600; width: 18px; flex-shrink: 0;">{{ $idx + 1 }}</span>
+                                <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ $article['title'] }}</span>
                             </span>
+                            <span style="color: #a1a1aa; font-size: 12px; flex-shrink: 0;">{{ number_format($article['views']) }} views</span>
                         </a>
                     @empty
-                        <div class="py-4 text-sm text-gray-500">No published articles yet.</div>
+                        <div style="padding: 12px 0; font-size: 14px; color: #a1a1aa;">No published articles yet.</div>
                     @endforelse
                 </div>
             </div>
         </div>
 
-        {{-- Audience, Growth & Recent Activity --}}
-        <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
-            <div class="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-                <h3 class="mb-3 text-sm font-semibold text-gray-950 dark:text-white">Traffic sources (7 days)</h3>
-                <div class="space-y-2.5 text-sm">
+        {{-- Traffic Sources, Engagement & Recent Activity --}}
+        <div class="bnm-grid-3">
+            <div class="bnm-card">
+                <div class="bnm-card-head">
+                    <h3>Traffic sources (7 days)</h3>
+                </div>
+                <div>
                     @forelse($trafficSources as $src)
-                        <div class="flex items-center justify-between">
-                            <span class="capitalize text-gray-700 dark:text-gray-300">{{ $src->source }}</span>
-                            <span class="font-semibold text-gray-950 dark:text-white">{{ number_format($src->total_views) }}</span>
+                        <div class="bnm-row">
+                            <span style="text-transform: capitalize;">{{ $src->source }}</span>
+                            <strong>{{ number_format($src->total_views) }}</strong>
                         </div>
                     @empty
-                        <div class="text-xs text-gray-500">Traffic source breakdown will populate as readers visit articles.</div>
+                        <div style="font-size: 13px; color: #a1a1aa;">Traffic source breakdown will populate as readers visit articles.</div>
                     @endforelse
                 </div>
             </div>
 
-            <div class="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-                <h3 class="mb-3 text-sm font-semibold text-gray-950 dark:text-white">Engagement &amp; Growth</h3>
-                <div class="grid grid-cols-2 gap-3 text-sm">
-                    <a href="{{ url('/admin/newsletter-subscribers') }}" class="rounded-lg border border-gray-100 p-3 hover:border-emerald-500 dark:border-gray-800">
-                        <div class="text-xs text-gray-500">Subscribers</div>
-                        <div class="mt-0.5 text-xl font-bold text-gray-950 dark:text-white">{{ number_format($subscribersCount) }}</div>
+            <div class="bnm-card">
+                <div class="bnm-card-head">
+                    <h3>Engagement &amp; Growth</h3>
+                </div>
+                <div class="bnm-mini-grid">
+                    <a href="{{ url('/admin/newsletter-subscribers') }}" class="bnm-mini-box">
+                        <div class="bnm-kpi-label">Subscribers</div>
+                        <div style="font-size: 22px; font-weight: 700; color: #f4f4f5; margin-top: 2px;">{{ number_format($subscribersCount) }}</div>
                     </a>
-                    <a href="{{ url('/admin/polls') }}" class="rounded-lg border border-gray-100 p-3 hover:border-emerald-500 dark:border-gray-800">
-                        <div class="text-xs text-gray-500">Active Polls</div>
-                        <div class="mt-0.5 text-xl font-bold text-gray-950 dark:text-white">{{ $activePollsCount }}</div>
+                    <a href="{{ url('/admin/polls') }}" class="bnm-mini-box">
+                        <div class="bnm-kpi-label">Active Polls</div>
+                        <div style="font-size: 22px; font-weight: 700; color: #f4f4f5; margin-top: 2px;">{{ $activePollsCount }}</div>
                     </a>
-                    <a href="{{ url('/admin/live-blogs') }}" class="rounded-lg border border-gray-100 p-3 hover:border-emerald-500 dark:border-gray-800">
-                        <div class="text-xs text-gray-500">Live Blogs</div>
-                        <div class="mt-0.5 text-xl font-bold text-gray-950 dark:text-white">{{ $liveBlogsCount }}</div>
+                    <a href="{{ url('/admin/live-blogs') }}" class="bnm-mini-box">
+                        <div class="bnm-kpi-label">Live Blogs</div>
+                        <div style="font-size: 22px; font-weight: 700; color: #f4f4f5; margin-top: 2px;">{{ $liveBlogsCount }}</div>
                     </a>
-                    <a href="{{ url('/admin/redirect-rules') }}" class="rounded-lg border border-gray-100 p-3 hover:border-emerald-500 dark:border-gray-800">
-                        <div class="text-xs text-gray-500">301 Redirects</div>
-                        <div class="mt-0.5 text-xl font-bold text-gray-950 dark:text-white">{{ $redirectsCount }}</div>
+                    <a href="{{ url('/admin/redirect-rules') }}" class="bnm-mini-box">
+                        <div class="bnm-kpi-label">301 Redirects</div>
+                        <div style="font-size: 22px; font-weight: 700; color: #f4f4f5; margin-top: 2px;">{{ $redirectsCount }}</div>
                     </a>
                 </div>
             </div>
 
-            <div class="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-                <div class="mb-3 flex items-center justify-between">
-                    <h3 class="text-sm font-semibold text-gray-950 dark:text-white">Recent activity</h3>
-                    <a href="{{ url('/admin/audit-logs') }}" class="text-xs font-semibold text-emerald-500 hover:underline">Audit Log →</a>
+            <div class="bnm-card">
+                <div class="bnm-card-head">
+                    <h3>Recent activity</h3>
+                    <a href="{{ url('/admin/audit-logs') }}" style="font-size: 12px; font-weight: 600; color: #34d399; text-decoration: none;">Audit Log →</a>
                 </div>
-                <div class="space-y-2.5 text-xs">
+                <div>
                     @forelse($recentAudit as $log)
-                        <div class="flex items-center justify-between gap-2 border-b border-gray-100 pb-2 last:border-0 dark:border-gray-800">
-                            <span class="truncate text-gray-700 dark:text-gray-300">
+                        <div class="bnm-row" style="font-size: 12px;">
+                            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                                 <strong>{{ $log->user?->name ?? 'System' }}</strong>: {{ str_replace('_', ' ', $log->action) }}
                             </span>
-                            <span class="shrink-0 text-gray-400">{{ $log->created_at?->diffForHumans(short: true) }}</span>
+                            <span style="color: #71717a; flex-shrink: 0;">{{ $log->created_at?->diffForHumans(short: true) }}</span>
                         </div>
                     @empty
-                        <div class="text-gray-500">No recent activity logged yet.</div>
+                        <div style="font-size: 13px; color: #a1a1aa;">No recent activity logged yet.</div>
                     @endforelse
                 </div>
             </div>
         </div>
 
         {{-- Live Site Health --}}
-        <div class="rounded-xl border border-gray-200 bg-white px-5 py-4 dark:border-gray-800 dark:bg-gray-900">
-            <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-gray-500 dark:text-gray-400">
-                <div class="flex flex-wrap items-center gap-3">
-                    <span class="font-semibold text-gray-950 dark:text-white">Live site health</span>
-                    <span>&middot;</span>
-                    <span>Feeds active: <strong class="text-gray-800 dark:text-gray-200">{{ $activeSources }} of {{ $totalSources }}</strong></span>
-                    <span>&middot;</span>
-                    <span>AI Newsroom: <strong class="{{ $aiEnabled ? 'text-emerald-500' : 'text-amber-500' }}">{{ $aiEnabled ? 'Enabled' : 'Paused' }}</strong></span>
-                    <span>&middot;</span>
-                    <span>Facebook Auto-Share: <strong class="text-gray-800 dark:text-gray-200">{{ $fbAutoShare ? 'Connected' : 'Off' }}</strong></span>
-                    <span>&middot;</span>
-                    <span>Web Push: <strong class="text-gray-800 dark:text-gray-200">{{ $onesignalEnabled ? 'Enabled' : 'Off' }}</strong></span>
-                    <span>&middot;</span>
-                    <span>Comments: <strong class="text-gray-800 dark:text-gray-200">{{ $commentsEnabled ? 'On (Moderated)' : 'Off' }}</strong></span>
-                </div>
-                <span class="text-emerald-500 font-semibold">AutoSchemaMigrator Ready</span>
+        <div class="bnm-health">
+            <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
+                <strong>Live site health</strong>
+                <span>&middot;</span>
+                <span>Feeds active: <strong>{{ $activeSources }} of {{ $totalSources }}</strong></span>
+                <span>&middot;</span>
+                <span>AI Newsroom: <strong style="color: {{ $aiEnabled ? '#34d399' : '#fbbf24' }};">{{ $aiEnabled ? 'Enabled' : 'Paused' }}</strong></span>
+                <span>&middot;</span>
+                <span>Facebook Auto-Share: <strong>{{ $fbAutoShare ? 'Connected' : 'Off' }}</strong></span>
+                <span>&middot;</span>
+                <span>Web Push: <strong>{{ $onesignalEnabled ? 'Enabled' : 'Off' }}</strong></span>
+                <span>&middot;</span>
+                <span>Comments: <strong>{{ $commentsEnabled ? 'On (Moderated)' : 'Off' }}</strong></span>
             </div>
+            <span style="color: #34d399; font-weight: 600;">AutoSchemaMigrator Ready</span>
         </div>
     </div>
 </x-filament-panels::page>
