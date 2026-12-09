@@ -19,6 +19,8 @@ bnm_mysql.sql
 /public/hot
 /public/storage
 /storage/*.key
+/storage/framework/bnm_schema.hash
+/storage/framework/bnm_migrate.lock
 /storage/pail
 /vendor
 Homestead.json
