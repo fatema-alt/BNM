@@ -79,10 +79,10 @@ class Dashboard extends BaseDashboard
             : null;
 
         $monthlyBudget = (float) (AiNewsSetting::getValue('ai_monthly_budget_usd', '50') ?: 50);
-        $monthlySpend = Schema::hasTable('ai_news_api_usage')
-            ? (float) AiNewsApiUsage::whereYear('created_at', now()->year)
-                ->whereMonth('created_at', now()->month)
-                ->sum('cost_usd')
+        $monthlySpend = Schema::hasTable('ai_news_api_usage') && Schema::hasColumn('ai_news_api_usage', 'estimated_cost_usd')
+            ? (float) AiNewsApiUsage::whereYear('usage_date', now()->year)
+                ->whereMonth('usage_date', now()->month)
+                ->sum('estimated_cost_usd')
             : 0.0;
         $budgetPct = $monthlyBudget > 0 ? min(100, (int) round(($monthlySpend / $monthlyBudget) * 100)) : 0;
 
