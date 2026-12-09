@@ -188,4 +188,52 @@ class NewsPortalTest extends TestCase
         $saved = json_decode((string) \App\Models\AiNewsSetting::getValue('newsletter_subscribers', '[]'), true);
         $this->assertContains('reader@example.com', $saved);
     }
+
+    public function test_media_library_credits_reuse_and_admin_page_work(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        \Illuminate\Support\Facades\Storage::disk('public')->put('library/sample.svg', '<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+
+        $media = \App\Models\MediaItem::create([
+            'title' => 'Narayanganj Bridge Photo',
+            'file_path' => 'library/sample.svg',
+            'alt_text' => 'View of bridge',
+            'caption' => 'Bridge view',
+            'credit_type' => 'Agency',
+            'photographer' => 'BNM Partner Agency',
+            'source' => 'Partner Wire',
+            'license' => 'Licensed Agency',
+        ]);
+
+        app(\App\Services\Media\MediaProcessorService::class)->processMediaItem($media);
+
+        $this->assertSame('ছবি: BNM Partner Agency', $media->formattedCredit('bn'));
+        $this->assertSame('Photo: BNM Partner Agency', $media->formattedCredit('en'));
+
+        $article = Article::published()->firstOrFail();
+        $article->update([
+            'media_item_id' => $media->id,
+            'photo_credit_type' => 'Illustration',
+        ]);
+
+        $this->assertStringContainsString('/media/library/sample.svg', $article->fresh()->imageUrl());
+        $this->assertSame('ছবি: BNM Partner Agency', $article->fresh()->photoCreditLine('bn'));
+
+        $aiDraft = Article::create([
+            'locale' => 'bn',
+            'category_id' => $article->category_id,
+            'author_id' => $article->author_id,
+            'title' => 'এআই অলংকরণ পরীক্ষা',
+            'body' => '<p>Test body</p>',
+            'status' => 'published',
+            'is_ai_generated' => true,
+            'photo_credit_type' => 'Illustration',
+        ]);
+
+        $this->assertSame('অলংকরণ: এআই নিউজরুম', $aiDraft->photoCreditLine('bn'));
+        $this->assertSame('Illustration: AI Newsroom', $aiDraft->photoCreditLine('en'));
+
+        $admin = User::where('email', 'admin@bangladeshnewsmedia.net')->firstOrFail();
+        $this->actingAs($admin)->get('/admin/media-items')->assertOk();
+    }
 }

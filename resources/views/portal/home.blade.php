@@ -49,12 +49,13 @@
                     @endphp
                     <article class="group">
                         <a href="{{ $heroLead->localizedUrl() }}" class="block overflow-hidden rounded-lg bg-[#cfe3d8]">
-                            <img src="{{ $heroLead->imageUrl() }}" alt="{{ $heroLead->image_alt ?: $heroLead->title }}"
+                            <img src="{{ $heroLead->imageUrl('large') }}" alt="{{ $heroLead->image_alt ?: $heroLead->mediaItem?->alt_text ?: $heroLead->title }}"
                                  class="aspect-video w-full object-cover transition duration-300 group-hover:scale-[1.02]">
                         </a>
-                        @if ($heroLead->featured_image_caption)
-                            <div class="mt-1.5 text-xs text-[#5b6670] dark:text-slate-400">{{ $heroLead->featured_image_caption }}</div>
-                        @endif
+                        <div class="mt-1.5 flex items-center justify-between gap-2 text-xs text-[#5b6670] dark:text-slate-400">
+                            <span>{{ $heroLead->featured_image_caption ?: $heroLead->mediaItem?->caption }}</span>
+                            <span class="font-semibold">{{ $heroLead->photoCreditLine($locale) }}</span>
+                        </div>
 
                         <div class="mt-3.5 text-sm font-bold text-[#c8102e]">
                             {{ $heroLead->kicker ?: $heroLead->category?->label($locale) }}

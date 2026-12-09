@@ -148,13 +148,14 @@
                     @else
                         <figure>
                             <div class="aspect-video overflow-hidden rounded bg-gray-100">
-                                <img src="{{ $article->imageUrl() }}" alt="{{ $article->image_alt ?: $article->title }}" class="h-full w-full object-cover">
+                                <img src="{{ $article->imageUrl('large') }}" alt="{{ $article->image_alt ?: $article->mediaItem?->alt_text ?: $article->title }}" class="h-full w-full object-cover">
                             </div>
-                            @if ($article->featured_image_caption)
-                                <figcaption class="mt-2 border-b border-gray-100 pb-2 text-xs text-gray-500 dark:border-slate-800 dark:text-slate-400">
-                                    {{ $article->featured_image_caption }}
-                                </figcaption>
-                            @endif
+                            <figcaption class="mt-2 flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-2 text-xs text-gray-500 dark:border-slate-800 dark:text-slate-400">
+                                <span>{{ $article->featured_image_caption ?: $article->mediaItem?->caption }}</span>
+                                <span class="rounded bg-gray-100 px-2 py-0.5 font-semibold text-gray-700 dark:bg-slate-800 dark:text-slate-300">
+                                    {{ $article->photoCreditLine($locale) }}
+                                </span>
+                            </figcaption>
                         </figure>
                     @endif
                 </div>

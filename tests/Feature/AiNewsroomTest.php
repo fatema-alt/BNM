@@ -230,6 +230,9 @@ XML;
         $this->assertNotEmpty($published->meta_description);
         $this->assertNotEmpty($published->canonical_url);
         $this->assertNotEmpty($published->image_alt);
+        $this->assertSame('Illustration', $published->photo_credit_type);
+        $this->assertNotNull($published->mediaItem);
+        $this->assertSame('Illustration', $published->mediaItem->credit_type);
         Storage::disk('public')->assertExists($published->featured_image);
 
         // Second scan of same feed must detect duplicate and create 0 new articles

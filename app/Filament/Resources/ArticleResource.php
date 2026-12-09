@@ -6,6 +6,7 @@ use App\Filament\Pages\PhotocardStudio;
 use App\Filament\Resources\ArticleResource\Pages;
 use App\Models\Article;
 use App\Models\Category;
+use App\Models\MediaItem;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -81,11 +82,43 @@ class ArticleResource extends Resource
                             ]),
                         Forms\Components\Section::make('Media & Video')
                             ->schema([
+                                Forms\Components\Select::make('media_item_id')
+                                    ->label('Reuse from Media Library')
+                                    ->options(fn () => MediaItem::query()->latest()->limit(100)->pluck('title', 'id'))
+                                    ->searchable()
+                                    ->live()
+                                    ->afterStateUpdated(function (?int $state, Forms\Set $set) {
+                                        if (! $state) {
+                                            return;
+                                        }
+                                        $media = MediaItem::find($state);
+                                        if (! $media) {
+                                            return;
+                                        }
+                                        $set('featured_image', $media->file_path);
+                                        $set('photo_credit_type', $media->credit_type);
+                                        if (filled($media->alt_text)) {
+                                            $set('image_alt', $media->alt_text);
+                                        }
+                                        if (filled($media->caption)) {
+                                            $set('featured_image_caption', $media->caption);
+                                        }
+                                    }),
                                 Forms\Components\FileUpload::make('featured_image')
-                                    ->label('Featured Photo')
+                                    ->label('Or Upload New Photo')
                                     ->image()
                                     ->directory('articles')
                                     ->imageEditor(),
+                                Forms\Components\Grid::make(2)
+                                    ->schema([
+                                        Forms\Components\Select::make('photo_credit_type')
+                                            ->label('Photo / Image Credit')
+                                            ->options(MediaItem::CREDIT_TYPES)
+                                            ->default('BNM'),
+                                        Forms\Components\TextInput::make('image_alt')
+                                            ->label('Image Alt Text')
+                                            ->maxLength(180),
+                                    ]),
                                 Forms\Components\TextInput::make('featured_image_caption')
                                     ->label('Photo Caption')
                                     ->maxLength(255),

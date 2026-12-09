@@ -13,8 +13,10 @@ use App\Models\AiNewsProviderConfig;
 use App\Models\AiNewsSetting;
 use App\Models\AiNewsSourceArticle;
 use App\Models\Article;
+use App\Models\MediaItem;
 use App\Models\User;
 use App\Services\AiNewsroom\Providers\AiProviderFactory;
+use App\Services\Media\MediaProcessorService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -188,11 +190,13 @@ class AutonomousPipelineService
                     'subtitle' => Str::limit($this->toText($written['alternative_headline'] ?? ''), 250, ''),
                     'excerpt' => Str::limit($this->toText($written['summary'] ?? ''), 480, ''),
                     'body' => $bodyHtml,
+                    'media_item_id' => $imageOutcome['media_item_id'] ?? null,
                     'featured_image' => $imageOutcome['path'],
                     'featured_image_caption' => $targetLocale === 'bn'
-                        ? 'প্রতীকী সম্পাদনা চিত্র · এআই নিউজরুম'
-                        : 'Illustrative Editorial Artwork · AI Newsroom',
+                        ? 'প্রতীকী সম্পাদনা চিত্র · অলংকরণ: এআই নিউজরুম'
+                        : 'Editorial Artwork · Illustration: AI Newsroom',
                     'image_alt' => Str::limit($this->toText($written['image_alt'] ?? $headline), 140, ''),
+                    'photo_credit_type' => 'Illustration',
                     'article_type' => 'standard',
                     'dateline' => $source->country === 'BD' ? ($targetLocale === 'bn' ? 'ঢাকা' : 'Dhaka') : $source->country,
                     'source_attribution' => $source->name,
@@ -410,6 +414,20 @@ PROMPT;
                 $filename = 'ai-newsroom/' . now()->format('Y/m') . '/' . Str::uuid() . '.' . $generated['extension'];
                 Storage::disk('public')->put($filename, $generated['binary']);
 
+                $altText = Str::limit($this->toText($written['image_alt'] ?? $sourceArticle->original_headline), 140, '');
+
+                $mediaItem = MediaItem::create([
+                    'title' => Str::limit($this->toText($written['headline'] ?? $sourceArticle->original_headline), 180, ''),
+                    'file_path' => $filename,
+                    'alt_text' => $altText,
+                    'caption' => 'Illustration: AI Newsroom',
+                    'credit_type' => 'Illustration',
+                    'photographer' => 'AI Newsroom',
+                    'source' => $imageConfig->provider . ' / ' . $generated['model'],
+                    'license' => 'AI Editorial',
+                ]);
+                app(MediaProcessorService::class)->processMediaItem($mediaItem);
+
                 AiNewsImageGeneration::create([
                     'source_article_id' => $sourceArticle->id,
                     'provider' => $imageConfig->provider,
@@ -418,7 +436,7 @@ PROMPT;
                     'style' => $imageConfig->image_style,
                     'aspect_ratio' => '16:9',
                     'local_path' => $filename,
-                    'alt_text' => Str::limit($this->toText($written['image_alt'] ?? $sourceArticle->original_headline), 140, ''),
+                    'alt_text' => $altText,
                     'provider_response_id' => $generated['provider_response_id'],
                     'cost_estimate_usd' => $generated['cost_usd'],
                     'attempts' => $attempt,
@@ -428,6 +446,7 @@ PROMPT;
                 $this->recordUsage($imageConfig, 'image', 0, 1, $generated['cost_usd']);
 
                 return [
+                    'media_item_id' => $mediaItem->id,
                     'path' => $filename,
                     'status' => 'completed',
                     'cost_usd' => $generated['cost_usd'],

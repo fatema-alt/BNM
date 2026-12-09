@@ -17,6 +17,7 @@ class Article extends Model
         'locale',
         'category_id',
         'author_id',
+        'media_item_id',
         'kicker',
         'title',
         'subtitle',
@@ -29,6 +30,7 @@ class Article extends Model
         'featured_image',
         'featured_image_caption',
         'image_alt',
+        'photo_credit_type',
         'article_type',
         'video_url',
         'dateline',
@@ -95,6 +97,11 @@ class Article extends Model
         return $this->belongsTo(User::class, 'author_id');
     }
 
+    public function mediaItem(): BelongsTo
+    {
+        return $this->belongsTo(MediaItem::class, 'media_item_id');
+    }
+
     public function tags(): BelongsToMany
     {
         return $this->belongsToMany(Tag::class);
@@ -149,8 +156,12 @@ class Article extends Model
             ->first();
     }
 
-    public function imageUrl(): string
+    public function imageUrl(?string $size = null): string
     {
+        if ($this->mediaItem) {
+            return $this->mediaItem->url($size);
+        }
+
         if (blank($this->featured_image)) {
             return asset('images/bnm-placeholder.svg');
         }
@@ -160,6 +171,21 @@ class Article extends Model
         }
 
         return url('/media/' . ltrim($this->featured_image, '/'));
+    }
+
+    public function photoCreditLine(string $locale = 'bn'): string
+    {
+        if ($this->mediaItem) {
+            return $this->mediaItem->formattedCredit($locale);
+        }
+
+        $type = $this->photo_credit_type ?: ($this->is_ai_generated ? 'Illustration' : 'BNM');
+
+        return match ($type) {
+            'Illustration' => $locale === 'bn' ? 'অলংকরণ: এআই নিউজরুম' : 'Illustration: AI Newsroom',
+            'Agency' => $locale === 'bn' ? 'ছবি: এজেন্সি' : 'Photo: Agency',
+            default => $locale === 'bn' ? 'ছবি: বিএনএম' : 'Photo: BNM',
+        };
     }
 
     public function embedVideoUrl(): ?string
