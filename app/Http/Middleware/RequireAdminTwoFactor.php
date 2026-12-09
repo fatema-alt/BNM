@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Filament\Pages\TwoFactorChallenge;
+use App\Models\AiNewsSetting;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -11,7 +12,7 @@ class RequireAdminTwoFactor
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (app()->runningUnitTests() && ! session('enforce_2fa_in_tests')) {
+        if (! session('enforce_2fa_in_tests') && AiNewsSetting::getValue('enforce_admin_2fa', '0') !== '1') {
             return $next($request);
         }
 
