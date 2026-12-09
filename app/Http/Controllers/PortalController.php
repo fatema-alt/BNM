@@ -6,14 +6,24 @@ use App\Models\AdPlacement;
 use App\Models\AiNewsSetting;
 use App\Models\Article;
 use App\Models\ArticleComment;
+use App\Models\ArticleViewStat;
 use App\Models\BreakingTicker;
 use App\Models\Category;
 use App\Models\HomepageSlot;
+use App\Models\LiveBlog;
+use App\Models\NewsletterSubscriber;
+use App\Models\Poll;
+use App\Models\PollOption;
+use App\Models\PollVote;
 use App\Models\Tag;
+use App\Models\Topic;
+use App\Models\VideoReel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class PortalController extends Controller
@@ -120,6 +130,36 @@ class PortalController extends Controller
             })
             ->filter(fn (Category $category) => $category->articles->isNotEmpty());
 
+        $mostRead = Article::with(['category', 'author'])
+            ->published()
+            ->forLocale($locale)
+            ->orderByDesc('views_count')
+            ->limit(6)
+            ->get();
+
+        $mostDiscussed = Schema::hasTable('article_comments')
+            ? Article::with(['category', 'author'])
+                ->withCount(['comments as approved_comments_count' => fn ($q) => $q->where('status', 'approved')])
+                ->published()
+                ->forLocale($locale)
+                ->orderByDesc('approved_comments_count')
+                ->orderByDesc('views_count')
+                ->limit(6)
+                ->get()
+            : $mostRead;
+
+        $videoReels = Schema::hasTable('video_reels')
+            ? VideoReel::where('locale', $locale)->where('show_on_homepage', true)->orderBy('sort_order')->limit(6)->get()
+            : collect();
+
+        $activePoll = Schema::hasTable('polls')
+            ? Poll::with('options')->active()->where('locale', $locale)->latest()->first()
+            : null;
+
+        $activeLiveBlog = Schema::hasTable('live_blogs')
+            ? LiveBlog::where('locale', $locale)->where('is_live', true)->latest('started_at')->first()
+            : null;
+
         return view('portal.home', [
             'locale' => $locale,
             'switchUrl' => $locale === 'bn' ? route('en.home') : route('bn.home'),
@@ -129,6 +169,11 @@ class PortalController extends Controller
             'opinionRail' => $opinionRail,
             'videoTeasers' => $videoTeasers,
             'reelsAndVideos' => $reelsAndVideos,
+            'videoReels' => $videoReels,
+            'mostRead' => $mostRead,
+            'mostDiscussed' => $mostDiscussed,
+            'activePoll' => $activePoll,
+            'activeLiveBlog' => $activeLiveBlog,
             'breakingItems' => $breakingItems,
             'trendingTags' => $trendingTags,
             'verticalSections' => $verticalSections,
@@ -277,6 +322,22 @@ class PortalController extends Controller
         // Increment view counter safely (in production VPS, swap to Redis INCR + scheduled flush).
         $article->increment('views_count');
 
+        if (Schema::hasTable('article_view_stats')) {
+            $source = $this->detectTrafficSource($request);
+            $stat = ArticleViewStat::firstOrCreate(
+                [
+                    'article_id' => $article->id,
+                    'view_date' => now()->toDateString(),
+                    'source' => $source,
+                ],
+                [
+                    'category_id' => $article->category_id,
+                    'views' => 0,
+                ]
+            );
+            $stat->increment('views');
+        }
+
         $translation = $article->linkedTranslation();
         $switchUrl = $translation
             ? $translation->localizedUrl()
@@ -377,6 +438,15 @@ class PortalController extends Controller
         ]);
 
         $email = strtolower(trim($data['email']));
+        $locale = $data['locale'] ?? 'bn';
+
+        if (Schema::hasTable('newsletter_subscribers')) {
+            NewsletterSubscriber::firstOrCreate(
+                ['email' => $email],
+                ['locale' => $locale, 'status' => 'active', 'subscribed_at' => now()]
+            );
+        }
+
         $existing = json_decode((string) AiNewsSetting::getValue('newsletter_subscribers', '[]'), true);
         if (! is_array($existing)) {
             $existing = [];
@@ -387,7 +457,6 @@ class PortalController extends Controller
             AiNewsSetting::setValue('newsletter_subscribers', json_encode($existing));
         }
 
-        $locale = $data['locale'] ?? 'bn';
         $message = $locale === 'en'
             ? 'Subscribed! You will receive our daily top stories.'
             : 'সাবস্ক্রাইব সম্পন্ন হয়েছে! প্রতিদিন সেরা খবর আপনার ইমেইলে পৌঁছে যাবে।';
@@ -423,5 +492,101 @@ class PortalController extends Controller
             : 'ধন্যবাদ! আপনার মন্তব্যটি অনুমোদনের জন্য অপেক্ষমাণ রয়েছে।';
 
         return back()->with('comment_success', $msg);
+    }
+
+    public function votePoll(Request $request, Poll $poll): RedirectResponse
+    {
+        $data = $request->validate([
+            'poll_option_id' => ['required', 'exists:poll_options,id'],
+            'locale' => ['nullable', 'in:bn,en'],
+        ]);
+
+        $option = PollOption::where('id', $data['poll_option_id'])->where('poll_id', $poll->id)->firstOrFail();
+        $ipHash = hash('sha256', ($request->ip() ?? '127.0.0.1') . '|' . $poll->id);
+
+        if (! PollVote::where('poll_id', $poll->id)->where('ip_hash', $ipHash)->exists()) {
+            DB::transaction(function () use ($poll, $option, $ipHash) {
+                PollVote::create([
+                    'poll_id' => $poll->id,
+                    'poll_option_id' => $option->id,
+                    'ip_hash' => $ipHash,
+                ]);
+                $option->increment('votes_count');
+            });
+        }
+
+        $msg = ($data['locale'] ?? $poll->locale) === 'en' ? 'Your vote has been recorded!' : 'আপনার ভোট গৃহীত হয়েছে!';
+
+        return back()->with('poll_success', $msg);
+    }
+
+    public function liveBlog(Request $request, string $slug): View
+    {
+        $locale = $this->resolveLocale($request);
+        $liveBlog = LiveBlog::with(['entries.author'])->where('slug', $slug)->firstOrFail();
+        $switchUrl = $locale === 'bn'
+            ? route('en.live.show', ['slug' => $liveBlog->slug])
+            : route('bn.live.show', ['slug' => $liveBlog->slug]);
+
+        return view('portal.live-blog', [
+            'locale' => $locale,
+            'switchUrl' => $switchUrl,
+            'liveBlog' => $liveBlog,
+            'navCategories' => $this->navCategories(),
+            'allCategories' => $this->allCategories(),
+        ]);
+    }
+
+    public function topic(Request $request, string $slug): View
+    {
+        $locale = $this->resolveLocale($request);
+        $topic = Topic::where('slug', $slug)->where('is_active', true)->firstOrFail();
+        $articles = $topic->articles()
+            ->with(['category', 'author'])
+            ->published()
+            ->forLocale($locale)
+            ->latest('published_at')
+            ->paginate(16);
+
+        $switchUrl = $locale === 'bn'
+            ? route('en.topic.show', ['slug' => $topic->slug])
+            : route('bn.topic.show', ['slug' => $topic->slug]);
+
+        return view('portal.topic', [
+            'locale' => $locale,
+            'switchUrl' => $switchUrl,
+            'topic' => $topic,
+            'articles' => $articles,
+            'sidebarAd' => AdPlacement::activeForZone('sidebar_top', $locale)->latest()->first(),
+            'navCategories' => $this->navCategories(),
+            'allCategories' => $this->allCategories(),
+        ]);
+    }
+
+    protected function detectTrafficSource(Request $request): string
+    {
+        $utm = trim((string) $request->query('utm_source', ''));
+        if ($utm !== '') {
+            return Str::lower(substr($utm, 0, 50));
+        }
+
+        $host = Str::lower((string) parse_url((string) $request->headers->get('referer', ''), PHP_URL_HOST));
+        if ($host === '' || str_contains($host, parse_url(config('app.url'), PHP_URL_HOST) ?: 'bangladeshnewsmedia.net')) {
+            return 'direct';
+        }
+        if (str_contains($host, 'google.')) {
+            return 'google';
+        }
+        if (str_contains($host, 'facebook.') || str_contains($host, 'fb.com')) {
+            return 'facebook';
+        }
+        if (str_contains($host, 'youtube.') || str_contains($host, 'youtu.be')) {
+            return 'youtube';
+        }
+        if (str_contains($host, 't.co') || str_contains($host, 'twitter.') || str_contains($host, 'x.com')) {
+            return 'x';
+        }
+
+        return substr($host, 0, 50);
     }
 }

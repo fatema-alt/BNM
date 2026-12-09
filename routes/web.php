@@ -36,12 +36,17 @@ Route::get('/ads.txt', function () {
 })->name('ads.txt');
 Route::post('/newsletter/subscribe', [PortalController::class, 'subscribeNewsletter'])->name('newsletter.subscribe');
 Route::post('/comments', [PortalController::class, 'storeComment'])->name('comments.store');
+Route::post('/polls/{poll}/vote', [PortalController::class, 'votePoll'])->name('polls.vote');
 
 // English Edition Routes
 Route::prefix('en')->name('en.')->group(function () {
     Route::get('/', [PortalController::class, 'home'])->name('home');
     Route::get('/latest', [PortalController::class, 'latest'])->name('latest');
     Route::get('/search', [PortalController::class, 'search'])->name('search');
+    Route::get('/live/{slug}', [PortalController::class, 'liveBlog'])->name('live.show');
+    Route::get('/topic/{slug}', [PortalController::class, 'topic'])->name('topic.show');
+    Route::get('/live/{slug}', [PortalController::class, 'liveBlog'])->name('live.show');
+    Route::get('/topic/{slug}', [PortalController::class, 'topic'])->name('topic.show');
     Route::get('/about', [PageController::class, 'show'])->defaults('pageKey', 'about')->name('pages.about');
     Route::get('/contact', [PageController::class, 'show'])->defaults('pageKey', 'contact')->name('pages.contact');
     Route::get('/privacy-policy', [PageController::class, 'show'])->defaults('pageKey', 'privacy')->name('pages.privacy');
@@ -63,6 +68,8 @@ Route::name('bn.')->group(function () {
     Route::get('/', [PortalController::class, 'home'])->name('home');
     Route::get('/latest', [PortalController::class, 'latest'])->name('latest');
     Route::get('/search', [PortalController::class, 'search'])->name('search');
+    Route::get('/live/{slug}', [PortalController::class, 'liveBlog'])->name('live.show');
+    Route::get('/topic/{slug}', [PortalController::class, 'topic'])->name('topic.show');
     Route::get('/about', [PageController::class, 'show'])->defaults('pageKey', 'about')->name('pages.about');
     Route::get('/contact', [PageController::class, 'show'])->defaults('pageKey', 'contact')->name('pages.contact');
     Route::get('/privacy-policy', [PageController::class, 'show'])->defaults('pageKey', 'privacy')->name('pages.privacy');

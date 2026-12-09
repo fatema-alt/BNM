@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Article;
 use App\Models\Category;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Schema;
 
 class FeedController extends Controller
 {
@@ -22,6 +23,7 @@ class FeedController extends Controller
     {
         $articles = Article::with(['category', 'tags'])
             ->published()
+            ->when(Schema::hasColumn('articles', 'include_news_schema'), fn ($q) => $q->where('include_news_schema', true))
             ->where('published_at', '>=', now()->subHours(48))
             ->latest('published_at')
             ->limit(1000)

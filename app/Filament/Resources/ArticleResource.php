@@ -164,6 +164,27 @@ class ArticleResource extends Resource
                                     ->url()
                                     ->visible(fn (Forms\Get $get): bool => in_array($get('article_type'), ['video', 'reel'], true)),
                             ]),
+                        Forms\Components\Section::make('SEO & Schema.org')
+                            ->collapsed()
+                            ->schema([
+                                Forms\Components\TextInput::make('seo_title')
+                                    ->label('SEO Meta Title')
+                                    ->maxLength(160),
+                                Forms\Components\Textarea::make('meta_description')
+                                    ->label('SEO Meta Description')
+                                    ->rows(2)
+                                    ->maxLength(320),
+                                Forms\Components\TextInput::make('focus_keywords')
+                                    ->label('Focus Keywords (comma-separated)')
+                                    ->maxLength(255),
+                                Forms\Components\TextInput::make('canonical_url')
+                                    ->label('Canonical URL (optional override)')
+                                    ->url()
+                                    ->maxLength(255),
+                                Forms\Components\Toggle::make('include_news_schema')
+                                    ->label('Include Schema.org NewsArticle & Google News Sitemap')
+                                    ->default(true),
+                            ]),
                     ])
                     ->columnSpan(['lg' => 2]),
 
@@ -208,6 +229,11 @@ class ArticleResource extends Resource
                                     ->maxLength(100),
                                 Forms\Components\Select::make('tags')
                                     ->relationship('tags', 'name_bn')
+                                    ->multiple()
+                                    ->preload(),
+                                Forms\Components\Select::make('topics')
+                                    ->label('Topics / Series')
+                                    ->relationship('topics', 'name_bn')
                                     ->multiple()
                                     ->preload(),
                                 Forms\Components\TextInput::make('short_code')

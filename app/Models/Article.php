@@ -29,6 +29,7 @@ class Article extends Model
         'meta_description',
         'focus_keywords',
         'canonical_url',
+        'include_news_schema',
         'excerpt',
         'body',
         'correction_note',
@@ -57,6 +58,7 @@ class Article extends Model
             'is_breaking' => 'boolean',
             'is_featured' => 'boolean',
             'is_ai_generated' => 'boolean',
+            'include_news_schema' => 'boolean',
             'ai_image_metadata' => 'array',
             'corrected_at' => 'datetime',
             'published_at' => 'datetime',
@@ -96,6 +98,22 @@ class Article extends Model
         static::updating(function (Article $article) {
             if ($article->isDirty('correction_note') && filled($article->correction_note)) {
                 $article->corrected_at = now();
+            }
+
+            if (Schema::hasTable('redirects') && $article->isDirty(['short_code', 'category_id']) && $article->getOriginal('short_code')) {
+                $oldCategory = Category::find($article->getOriginal('category_id'));
+                $newCategory = Category::find($article->category_id);
+                if ($oldCategory && $newCategory) {
+                    $prefix = $article->locale === 'en' ? '/en' : '';
+                    $fromPath = $prefix . '/' . $oldCategory->slug . '/' . $article->getOriginal('short_code');
+                    $toPath = $prefix . '/' . $newCategory->slug . '/' . $article->short_code;
+                    if ($fromPath !== $toPath) {
+                        RedirectRule::updateOrCreate(
+                            ['from_path' => $fromPath],
+                            ['to_url' => $toPath, 'status_code' => 301, 'is_active' => true]
+                        );
+                    }
+                }
             }
 
             if (Schema::hasTable('article_revisions') && $article->isDirty(['title', 'subtitle', 'excerpt', 'body', 'correction_note'])) {
@@ -151,6 +169,16 @@ class Article extends Model
     public function comments(): HasMany
     {
         return $this->hasMany(ArticleComment::class)->latest();
+    }
+
+    public function topics(): BelongsToMany
+    {
+        return $this->belongsToMany(Topic::class, 'article_topic');
+    }
+
+    public function viewStats(): HasMany
+    {
+        return $this->hasMany(ArticleViewStat::class);
     }
 
     public function scopePublished(Builder $query): Builder

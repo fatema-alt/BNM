@@ -35,6 +35,13 @@
     @if ($adsenseClient = \App\Models\AiNewsSetting::getValue('adsense_client_id'))
         <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ $adsenseClient }}" crossorigin="anonymous"></script>
     @endif
+    @if ($ga4Id = \App\Models\AiNewsSetting::getValue('ga4_measurement_id'))
+        <script async src="https://www.googletagmanager.com/gtag/js?id={{ $ga4Id }}"></script>
+        <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config',@js($ga4Id));</script>
+    @endif
+    @if ($plausibleDomain = \App\Models\AiNewsSetting::getValue('plausible_domain'))
+        <script defer data-domain="{{ $plausibleDomain }}" src="https://plausible.io/js/script.js"></script>
+    @endif
     @if (\App\Models\AiNewsSetting::getValue('onesignal_enabled', '0') === '1' && ($oneSignalAppId = \App\Models\AiNewsSetting::getValue('onesignal_app_id')))
         <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
         <script>

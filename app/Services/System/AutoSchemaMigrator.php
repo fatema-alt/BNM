@@ -21,7 +21,13 @@ class AutoSchemaMigrator
         $schemaReady = Schema::hasTable('static_pages')
             && Schema::hasTable('breaking_tickers')
             && Schema::hasTable('article_comments')
-            && Schema::hasColumn('articles', 'deleted_at');
+            && Schema::hasColumn('articles', 'deleted_at')
+            && Schema::hasTable('video_reels')
+            && Schema::hasTable('redirects')
+            && Schema::hasTable('polls')
+            && Schema::hasTable('live_blogs')
+            && Schema::hasTable('topics')
+            && Schema::hasColumn('articles', 'include_news_schema');
 
         if (! $force && $stampMatches && $schemaReady) {
             return;
@@ -44,7 +50,13 @@ class AutoSchemaMigrator
             $schemaReady = Schema::hasTable('static_pages')
                 && Schema::hasTable('breaking_tickers')
                 && Schema::hasTable('article_comments')
-                && Schema::hasColumn('articles', 'deleted_at');
+                && Schema::hasColumn('articles', 'deleted_at')
+                && Schema::hasTable('video_reels')
+                && Schema::hasTable('redirects')
+                && Schema::hasTable('polls')
+                && Schema::hasTable('live_blogs')
+                && Schema::hasTable('topics')
+                && Schema::hasColumn('articles', 'include_news_schema');
 
             // Re-check inside lock
             if (! $force && $stampMatches && $schemaReady) {

@@ -409,4 +409,164 @@ class NewsPortalTest extends TestCase
         $admin = User::factory()->create(['role' => 'chief_editor']);
         $this->actingAs($admin)->get('/admin/article-comments')->assertOk();
     }
+
+    public function test_video_reels_manager_and_metadata_fetcher(): void
+    {
+        \Illuminate\Support\Facades\Http::fake([
+            'https://www.youtube.com/oembed*' => \Illuminate\Support\Facades\Http::response([
+                'title' => 'Narayanganj River Report',
+                'thumbnail_url' => 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
+            ], 200),
+        ]);
+
+        $meta = app(\App\Services\Portal\VideoMetadataFetcher::class)->fetch('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+        $this->assertSame('youtube', $meta['platform']);
+        $this->assertSame('Narayanganj River Report', $meta['title']);
+
+        \App\Models\VideoReel::create([
+            'platform' => 'youtube',
+            'url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+            'title' => 'নারায়ণগঞ্জ বিশেষ ভিডিও',
+            'thumbnail_url' => $meta['thumbnail_url'],
+            'locale' => 'bn',
+            'show_on_homepage' => true,
+        ]);
+
+        $this->get('/')->assertOk()->assertSee('নারায়ণগঞ্জ বিশেষ ভিডিও');
+
+        $admin = User::factory()->create(['role' => 'chief_editor']);
+        $this->actingAs($admin)->get('/admin/video-reels')->assertOk();
+    }
+
+    public function test_analytics_dashboard_and_tracking_scripts(): void
+    {
+        \App\Models\AiNewsSetting::setValue('ga4_measurement_id', 'G-TEST12345');
+        \App\Models\AiNewsSetting::setValue('plausible_domain', 'bangladeshnewsmedia.net');
+
+        $article = Article::where('status', 'published')->firstOrFail();
+        $this->get($article->localizedUrl() . '?utm_source=facebook')
+            ->assertOk()
+            ->assertSee('G-TEST12345')
+            ->assertSee('plausible.io/js/script.js');
+
+        $this->assertDatabaseHas('article_view_stats', [
+            'article_id' => $article->id,
+            'source' => 'facebook',
+        ]);
+
+        $admin = User::factory()->create(['role' => 'chief_editor']);
+        $this->actingAs($admin)->get('/admin/analytics-dashboard')->assertOk();
+    }
+
+    public function test_newsletter_digest_and_social_scheduler(): void
+    {
+        $this->post('/newsletter/subscribe', [
+            'email' => 'reader@example.com',
+            'locale' => 'bn',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('newsletter_subscribers', ['email' => 'reader@example.com']);
+
+        $digest = app(\App\Services\Portal\NewsletterDigestService::class)->sendDailyDigest('bn');
+        $this->assertGreaterThanOrEqual(1, $digest['sent']);
+
+        \Illuminate\Support\Facades\Http::fake([
+            'https://api.telegram.org/*' => \Illuminate\Support\Facades\Http::response(['ok' => true], 200),
+        ]);
+        \App\Models\AiNewsSetting::setEncrypted('telegram_bot_token', 'bot-token');
+        \App\Models\AiNewsSetting::setValue('telegram_channel_id', '@bnm_channel');
+
+        $post = \App\Models\SocialPost::create([
+            'platform' => 'telegram',
+            'message' => 'Breaking update from BNM',
+            'status' => 'pending',
+        ]);
+
+        $ok = app(\App\Services\Portal\SocialDispatchService::class)->dispatch($post);
+        $this->assertTrue($ok, (string) $post->fresh()->error_message);
+        $this->assertSame('published', $post->fresh()->status);
+
+        $admin = User::factory()->create(['role' => 'chief_editor']);
+        $this->actingAs($admin)->get('/admin/newsletter-subscribers')->assertOk();
+        $this->actingAs($admin)->get('/admin/social-posts')->assertOk();
+    }
+
+    public function test_redirects_404_monitor_and_article_seo_schema_toggle(): void
+    {
+        $this->get('/non-existent-old-page')->assertNotFound();
+        $this->assertDatabaseHas('not_found_logs', ['path' => '/non-existent-old-page']);
+
+        \App\Models\RedirectRule::create([
+            'from_path' => '/non-existent-old-page',
+            'to_url' => '/latest',
+            'status_code' => 301,
+            'is_active' => true,
+        ]);
+
+        $this->get('/non-existent-old-page')->assertRedirect('/latest');
+
+        $article = Article::where('status', 'published')->firstOrFail();
+        $oldUrl = parse_url($article->localizedUrl(), PHP_URL_PATH);
+        $article->update([
+            'short_code' => 'new' . substr(uniqid(), -5),
+            'include_news_schema' => false,
+        ]);
+
+        $this->assertDatabaseHas('redirects', ['from_path' => $oldUrl]);
+        $this->get($article->localizedUrl())
+            ->assertOk()
+            ->assertDontSee('"@type":"NewsArticle"', false);
+
+        $admin = User::factory()->create(['role' => 'chief_editor']);
+        $this->actingAs($admin)->get('/admin/redirect-rules')->assertOk();
+        $this->actingAs($admin)->get('/admin/not-found-logs')->assertOk();
+    }
+
+    public function test_polls_live_blog_and_topic_series_pages(): void
+    {
+        $poll = \App\Models\Poll::create([
+            'locale' => 'bn',
+            'question' => 'নারায়ণগঞ্জ মেট্রো রেল কি প্রয়োজন?',
+            'is_active' => true,
+        ]);
+        $yes = $poll->options()->create(['label' => 'হ্যাঁ', 'sort_order' => 1]);
+        $poll->options()->create(['label' => 'না', 'sort_order' => 2]);
+
+        $this->get('/')->assertOk()->assertSee('নারায়ণগঞ্জ মেট্রো রেল কি প্রয়োজন?');
+        $this->post('/polls/' . $poll->id . '/vote', ['poll_option_id' => $yes->id])->assertRedirect();
+        $this->post('/polls/' . $poll->id . '/vote', ['poll_option_id' => $yes->id])->assertRedirect();
+        $this->assertSame(1, $yes->fresh()->votes_count);
+
+        $liveBlog = \App\Models\LiveBlog::create([
+            'locale' => 'bn',
+            'title' => 'নারায়ণগঞ্জ নির্বাচন লাইভ',
+            'slug' => 'narayanganj-election-live',
+            'is_live' => true,
+        ]);
+        $liveBlog->entries()->create(['title' => 'ভোট গ্রহণ শুরু', 'body' => '<p>সকাল ৮টায় শুরু।</p>']);
+
+        $this->get('/live/narayanganj-election-live')
+            ->assertOk()
+            ->assertSee('নারায়ণগঞ্জ নির্বাচন লাইভ')
+            ->assertSee('ভোট গ্রহণ শুরু');
+
+        $topic = \App\Models\Topic::create([
+            'name_bn' => 'নারায়ণগঞ্জ বিশেষ',
+            'name_en' => 'Narayanganj Special',
+            'slug' => 'narayanganj-special',
+            'is_active' => true,
+        ]);
+        $article = Article::where('status', 'published')->forLocale('bn')->firstOrFail();
+        $topic->articles()->attach($article->id);
+
+        $this->get('/topic/narayanganj-special')
+            ->assertOk()
+            ->assertSee('নারায়ণগঞ্জ বিশেষ')
+            ->assertSee($article->title);
+
+        $admin = User::factory()->create(['role' => 'chief_editor']);
+        $this->actingAs($admin)->get('/admin/polls')->assertOk();
+        $this->actingAs($admin)->get('/admin/live-blogs')->assertOk();
+        $this->actingAs($admin)->get('/admin/topics')->assertOk();
+    }
 }

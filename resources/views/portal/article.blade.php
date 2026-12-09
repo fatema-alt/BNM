@@ -9,12 +9,13 @@
 @section('og_image', url($article->imageUrl()))
 
 @push('head')
+    @if($article->include_news_schema !== false)
     @php
         $jsonLd = [
             '@context' => 'https://schema.org',
             '@type' => 'NewsArticle',
-            'headline' => $article->title,
-            'description' => $article->excerpt ?: \Illuminate\Support\Str::limit(strip_tags($article->body), 155),
+            'headline' => $article->seo_title ?: $article->title,
+            'description' => $article->meta_description ?: ($article->excerpt ?: \Illuminate\Support\Str::limit(strip_tags($article->body), 155)),
             'image' => [url($article->imageUrl())],
             'datePublished' => ($article->published_at ?? $article->created_at)?->toIso8601String(),
             'dateModified' => $article->updated_at?->toIso8601String(),
@@ -34,6 +35,7 @@
         ];
     @endphp
     <script type="application/ld+json">{!! json_encode($jsonLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+    @endif
 @endpush
 
 @section('content')
