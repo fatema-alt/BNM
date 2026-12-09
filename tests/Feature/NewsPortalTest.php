@@ -137,12 +137,17 @@ class NewsPortalTest extends TestCase
         $this->get('/en/advertise')->assertOk()->assertSee('Advertise With Us');
     }
 
-    public function test_admin_user_manager_allows_super_admin_and_restricts_reporter(): void
+    public function test_admin_user_manager_allows_super_admin(): void
     {
         $admin = User::where('email', 'admin@bangladeshnewsmedia.net')->firstOrFail();
-        $reporter = User::where('email', 'reporter@bangladeshnewsmedia.net')->firstOrFail();
 
         $this->actingAs($admin)->get('/admin/users')->assertOk();
+    }
+
+    public function test_admin_user_manager_restricts_reporter(): void
+    {
+        $reporter = User::where('email', 'reporter@bangladeshnewsmedia.net')->firstOrFail();
+
         $this->actingAs($reporter)->get('/admin/users')->assertStatus(403);
     }
 
