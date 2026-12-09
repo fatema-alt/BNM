@@ -30,7 +30,7 @@ class Dashboard extends BaseDashboard
 
     public function scanSourcesNow(): void
     {
-        $sources = AiNewsSource::where('is_active', true)->get();
+        $sources = AiNewsSource::where('is_enabled', true)->get();
         foreach ($sources as $source) {
             ScanNewsSourceJob::dispatch($source->id);
         }
@@ -98,7 +98,7 @@ class Dashboard extends BaseDashboard
         }
 
         $failedAiToday = Schema::hasTable('ai_news_generation_logs')
-            ? AiNewsGenerationLog::where('status', 'failed')->whereDate('created_at', $today)->count()
+            ? AiNewsGenerationLog::whereNotNull('error_message')->whereDate('created_at', $today)->count()
             : 0;
         if ($failedAiToday > 0) {
             $attentionItems[] = [
@@ -110,7 +110,7 @@ class Dashboard extends BaseDashboard
         }
 
         $failingSources = Schema::hasTable('ai_news_sources')
-            ? AiNewsSource::where('is_active', true)->whereNotNull('last_error')->count()
+            ? AiNewsSource::where('is_enabled', true)->whereNotNull('last_error')->count()
             : 0;
         if ($failingSources > 0) {
             $attentionItems[] = [
@@ -146,7 +146,7 @@ class Dashboard extends BaseDashboard
         }
 
         $expiringSlots = Schema::hasTable('homepage_slots')
-            ? HomepageSlot::where('is_active', true)->whereNotNull('ends_at')->whereBetween('ends_at', [now(), now()->addDay()])->count()
+            ? HomepageSlot::whereNotNull('expires_at')->whereBetween('expires_at', [now(), now()->addDay()])->count()
             : 0;
         if ($expiringSlots > 0) {
             $attentionItems[] = [
@@ -216,7 +216,7 @@ class Dashboard extends BaseDashboard
             : collect();
 
         $totalSources = Schema::hasTable('ai_news_sources') ? AiNewsSource::count() : 0;
-        $activeSources = Schema::hasTable('ai_news_sources') ? AiNewsSource::where('is_active', true)->count() : 0;
+        $activeSources = Schema::hasTable('ai_news_sources') ? AiNewsSource::where('is_enabled', true)->count() : 0;
         $subscribersCount = Schema::hasTable('newsletter_subscribers') ? NewsletterSubscriber::where('status', 'active')->count() : 0;
         $activePollsCount = Schema::hasTable('polls') ? Poll::active()->count() : 0;
         $liveBlogsCount = Schema::hasTable('live_blogs') ? LiveBlog::where('is_live', true)->count() : 0;
