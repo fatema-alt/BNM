@@ -565,6 +565,11 @@ class NewsPortalTest extends TestCase
             ->assertSee($article->title);
 
         $admin = User::factory()->create(['role' => 'chief_editor']);
+        $this->actingAs($admin)->get('/admin')
+            ->assertOk()
+            ->assertSee('Needs attention')
+            ->assertSee('Top articles today')
+            ->assertSee('Live site health');
         $this->actingAs($admin)->get('/admin/polls')->assertOk();
         $this->actingAs($admin)->get('/admin/live-blogs')->assertOk();
         $this->actingAs($admin)->get('/admin/topics')->assertOk();
