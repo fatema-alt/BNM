@@ -4,17 +4,17 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <link rel="icon" type="image/jpeg" href="{{ asset('images/bnm-logo.jpg') }}">
-    <link rel="apple-touch-icon" href="{{ asset('images/bnm-logo.jpg') }}">
-    <title>@yield('title', $locale === 'bn' ? 'বাংলাদেশ নিউজ মিডিয়া | তথ্য, জ্ঞান ও বিনোদন—এক প্ল্যাটফর্মে!' : 'Bangladesh News Media | Information, Knowledge & Entertainment')</title>
-    <meta name="description" content="@yield('meta_description', $locale === 'bn' ? 'বাংলাদেশ নিউজ মিডিয়া (বিএনএম) — সত্যের সন্ধানে, দেশের সেবায়। বাংলাদেশ, নারায়ণগঞ্জ, বিশ্ব, অর্থনীতি, খেলা ও বিনোদনের সর্বশেষ সংবাদ।' : 'Bangladesh News Media (BNM) — Trusted news, knowledge, and video stories from Bangladesh and Narayanganj.')">
+    <link rel="icon" type="image/jpeg" href="{{ \App\Support\SiteConfig::favicon() }}">
+    <link rel="apple-touch-icon" href="{{ \App\Support\SiteConfig::favicon() }}">
+    <title>@yield('title', \App\Support\SiteConfig::name($locale) . ' | ' . \App\Support\SiteConfig::tagline($locale))</title>
+    <meta name="description" content="@yield('meta_description', \App\Support\SiteConfig::name($locale) . ' — ' . \App\Support\SiteConfig::tagline($locale))">
 
     {{-- Open Graph & Twitter --}}
-    <meta property="og:site_name" content="Bangladesh News Media">
+    <meta property="og:site_name" content="{{ \App\Support\SiteConfig::name('en') }}">
     <meta property="og:type" content="@yield('og_type', 'website')">
-    <meta property="og:title" content="@yield('og_title', 'Bangladesh News Media')">
-    <meta property="og:description" content="@yield('og_description', 'তথ্য, জ্ঞান ও বিনোদন—এক প্ল্যাটফর্মে!')">
-    <meta property="og:image" content="@yield('og_image', asset('images/bnm-placeholder.svg'))">
+    <meta property="og:title" content="@yield('og_title', \App\Support\SiteConfig::name($locale))">
+    <meta property="og:description" content="@yield('og_description', \App\Support\SiteConfig::tagline($locale))">
+    <meta property="og:image" content="@yield('og_image', \App\Support\SiteConfig::defaultOgImage())">
     <meta property="og:url" content="{{ url()->current() }}">
     <meta name="twitter:card" content="summary_large_image">
 
@@ -52,11 +52,11 @@
         <div class="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-2 px-5 py-2">
             <span>{{ \App\Support\BanglaHelper::headerDate($locale) }} &middot; {{ $locale === 'bn' ? 'সত্যের সন্ধানে, দেশের সেবায়' : 'In Search of Truth, Serving the Nation' }}</span>
             <div class="hidden items-center gap-4 text-xs font-medium text-emerald-50 sm:flex">
-                <a href="https://www.facebook.com/bangladeshnewsmediaofficial" target="_blank" rel="noopener" class="hover:text-white">Facebook 61K+</a>
-                <a href="https://www.youtube.com/@bangladeshnewsmedia" target="_blank" rel="noopener" class="hover:text-white">YouTube</a>
-                <a href="https://www.tiktok.com/@bangladeshnewsmed" target="_blank" rel="noopener" class="hover:text-white">TikTok</a>
-                <a href="https://www.instagram.com/bangladeshnewsmedia365" target="_blank" rel="noopener" class="hover:text-white">Instagram</a>
-                <a href="https://twitter.com/BDnewsmedia365" target="_blank" rel="noopener" class="hover:text-white">X</a>
+                <a href="{{ \App\Support\SiteConfig::get('facebook_url', 'https://www.facebook.com/bangladeshnewsmediaofficial') }}" target="_blank" rel="noopener" class="hover:text-white">Facebook 61K+</a>
+                <a href="{{ \App\Support\SiteConfig::get('youtube_url', 'https://www.youtube.com/@bangladeshnewsmedia') }}" target="_blank" rel="noopener" class="hover:text-white">YouTube</a>
+                <a href="{{ \App\Support\SiteConfig::get('tiktok_url', 'https://www.tiktok.com/@bangladeshnewsmed') }}" target="_blank" rel="noopener" class="hover:text-white">TikTok</a>
+                <a href="{{ \App\Support\SiteConfig::get('instagram_url', 'https://www.instagram.com/bangladeshnewsmedia365') }}" target="_blank" rel="noopener" class="hover:text-white">Instagram</a>
+                <a href="{{ \App\Support\SiteConfig::get('twitter_url', 'https://twitter.com/BDnewsmedia365') }}" target="_blank" rel="noopener" class="hover:text-white">X</a>
             </div>
         </div>
     </div>
@@ -65,13 +65,14 @@
     <header class="bg-white dark:bg-slate-950">
         <div class="mx-auto flex max-w-[1200px] flex-wrap items-center gap-4 px-5 pb-3 pt-4">
             <a href="{{ $locale === 'en' ? route('en.home') : route('bn.home') }}" class="flex items-center gap-3">
-                <img src="{{ asset('images/bnm-logo.jpg') }}" alt="Bangladesh News Media" class="h-13 w-13 rounded-xl border border-[#e3e8e5] bg-white object-contain p-0.5 shadow-sm">
+                <img src="{{ \App\Support\SiteConfig::logoLight() }}" alt="{{ \App\Support\SiteConfig::name($locale) }}" class="h-13 w-13 rounded-xl border border-[#e3e8e5] bg-white object-contain p-0.5 shadow-sm dark:hidden">
+                <img src="{{ \App\Support\SiteConfig::logoDark() }}" alt="{{ \App\Support\SiteConfig::name($locale) }}" class="hidden h-13 w-13 rounded-xl border border-slate-700 bg-slate-900 object-contain p-0.5 shadow-sm dark:block">
                 <div>
                     <div class="text-xl font-bold leading-tight tracking-tight text-[#0a6b3d] sm:text-2xl dark:text-emerald-400">
-                        {{ $locale === 'bn' ? 'বাংলাদেশ নিউজ মিডিয়া' : 'Bangladesh News Media' }}
+                        {{ \App\Support\SiteConfig::name($locale) }}
                     </div>
                     <div class="text-xs text-[#5b6670] dark:text-slate-400">
-                        {{ $locale === 'bn' ? 'তথ্য, জ্ঞান ও বিনোদন—এক প্ল্যাটফর্মে!' : 'Information, Knowledge & Entertainment — On One Platform' }}
+                        {{ \App\Support\SiteConfig::tagline($locale) }}
                     </div>
                 </div>
             </a>
@@ -200,16 +201,14 @@
             <div class="flex flex-wrap justify-between gap-8 border-b border-white/10 pb-7">
                 <div class="max-w-sm">
                     <div class="flex items-center gap-3">
-                        <img src="{{ asset('images/bnm-logo.jpg') }}" alt="BNM" class="h-10 w-10 rounded-lg bg-white object-contain p-0.5">
+                        <img src="{{ \App\Support\SiteConfig::logoDark() }}" alt="{{ \App\Support\SiteConfig::name($locale) }}" class="h-10 w-10 rounded-lg bg-white object-contain p-0.5">
                         <div>
-                            <div class="text-lg font-bold text-white">Bangladesh News Media</div>
-                            <div class="text-xs text-[#9fb0a7]">তথ্য, জ্ঞান ও বিনোদন—এক প্ল্যাটফর্মে!</div>
+                            <div class="text-lg font-bold text-white">{{ \App\Support\SiteConfig::name($locale) }}</div>
+                            <div class="text-xs text-[#9fb0a7]">{{ \App\Support\SiteConfig::tagline($locale) }}</div>
                         </div>
                     </div>
                     <p class="mt-3 text-xs leading-relaxed text-[#9fb0a7]">
-                        {{ $locale === 'bn'
-                            ? 'কার্যালয়: নারায়ণগঞ্জ, বাংলাদেশ · bangladeshnewsmedia365@gmail.com'
-                            : 'Office: Narayanganj, Bangladesh · bangladeshnewsmedia365@gmail.com' }}
+                        {{ \App\Support\SiteConfig::footerText($locale) }} &middot; {{ \App\Support\SiteConfig::contactEmail() }}
                     </p>
                 </div>
 
@@ -230,8 +229,10 @@
                         <a href="{{ $locale === 'en' ? route('en.pages.about') : route('bn.pages.about') }}" class="hover:text-white">{{ $locale === 'bn' ? 'আমাদের সম্পর্কে' : 'About Us' }}</a>
                         <a href="{{ $locale === 'en' ? route('en.pages.contact') : route('bn.pages.contact') }}" class="hover:text-white">{{ $locale === 'bn' ? 'যোগাযোগ' : 'Contact Us' }}</a>
                         <a href="{{ $locale === 'en' ? route('en.pages.advertise') : route('bn.pages.advertise') }}" class="hover:text-white">{{ $locale === 'bn' ? 'বিজ্ঞাপন' : 'Advertise' }}</a>
+                        <a href="{{ $locale === 'en' ? route('en.pages.editorial') : route('bn.pages.editorial') }}" class="hover:text-white">{{ $locale === 'bn' ? 'সম্পাদকীয় নীতিমালা' : 'Editorial Policy' }}</a>
+                        <a href="{{ $locale === 'en' ? route('en.pages.corrections') : route('bn.pages.corrections') }}" class="hover:text-white">{{ $locale === 'bn' ? 'সংশোধনী নীতি' : 'Corrections Policy' }}</a>
                         <a href="{{ $locale === 'en' ? route('en.pages.privacy') : route('bn.pages.privacy') }}" class="hover:text-white">{{ $locale === 'bn' ? 'গোপনীয়তা নীতি' : 'Privacy Policy' }}</a>
-                        <a href="https://www.facebook.com/bangladeshnewsmediaofficial" target="_blank" rel="noopener" class="hover:text-white">Facebook 61K+</a>
+                        <a href="{{ $locale === 'en' ? route('en.pages.terms') : route('bn.pages.terms') }}" class="hover:text-white">{{ $locale === 'bn' ? 'নীতি ও শর্ত' : 'Terms' }}</a>
                         <a href="{{ $locale === 'en' ? route('en.rss') : route('bn.rss') }}" class="hover:text-white">RSS</a>
                     </div>
                 </div>

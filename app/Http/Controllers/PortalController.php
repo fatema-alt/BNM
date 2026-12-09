@@ -293,7 +293,7 @@ class PortalController extends Controller
 
     protected function resolveLocale(Request $request): string
     {
-        return $request->route()?->defaults['locale'] ?? ($request->is('en', 'en/*') ? 'en' : 'bn');
+        return $request->route()?->defaults['locale'] ?? ($request->is('en', 'en/*') ? 'en' : \App\Support\SiteConfig::defaultLocale());
     }
 
     protected function navCategories(): Collection

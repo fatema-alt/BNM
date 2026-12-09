@@ -130,11 +130,17 @@ class NewsPortalTest extends TestCase
         $this->get('/contact')->assertOk()->assertSee('bangladeshnewsmedia365@gmail.com');
         $this->get('/privacy-policy')->assertOk()->assertSee('গোপনীয়তা নীতি');
         $this->get('/advertise')->assertOk()->assertSee('বিজ্ঞাপন');
+        $this->get('/editorial-policy')->assertOk()->assertSee('সম্পাদকীয় নীতিমালা');
+        $this->get('/corrections-policy')->assertOk()->assertSee('সংশোধনী নীতি');
+        $this->get('/terms')->assertOk()->assertSee('নীতি ও শর্ত');
 
         $this->get('/en/about')->assertOk()->assertSee('About Us');
         $this->get('/en/contact')->assertOk()->assertSee('Contact Us');
         $this->get('/en/privacy-policy')->assertOk()->assertSee('Privacy Policy');
         $this->get('/en/advertise')->assertOk()->assertSee('Advertise With Us');
+        $this->get('/en/editorial-policy')->assertOk()->assertSee('Editorial Policy');
+        $this->get('/en/corrections-policy')->assertOk()->assertSee('Corrections Policy');
+        $this->get('/en/terms')->assertOk()->assertSee('Terms');
     }
 
     public function test_admin_user_manager_allows_super_admin(): void
@@ -235,5 +241,18 @@ class NewsPortalTest extends TestCase
 
         $admin = User::where('email', 'admin@bangladeshnewsmedia.net')->firstOrFail();
         $this->actingAs($admin)->get('/admin/media-items')->assertOk();
+        $this->actingAs($admin)->get('/admin/site-settings')->assertOk();
+        $this->actingAs($admin)->get('/admin/static-pages')->assertOk();
+    }
+
+    public function test_site_settings_update_portal_branding(): void
+    {
+        \App\Support\SiteConfig::set('name_bn', 'কাস্টম নিউজ পোর্টাল');
+        \App\Support\SiteConfig::set('tagline_bn', 'সবার আগে সঠিক সংবাদ');
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('কাস্টম নিউজ পোর্টাল')
+            ->assertSee('সবার আগে সঠিক সংবাদ');
     }
 }

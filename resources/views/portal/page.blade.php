@@ -12,7 +12,9 @@
         </div>
 
         <div class="article-prose rounded-xl border border-gray-200 bg-white p-6 text-gray-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200">
-            @if ($pageKey === 'about')
+            @if (filled($pageBody ?? null))
+                {!! $pageBody !!}
+            @elseif ($pageKey === 'about')
                 @if ($locale === 'bn')
                     <p><strong>বাংলাদেশ নিউজ মিডিয়া (বিএনএম)</strong> একটি আধুনিক দ্বিভাষিক ডিজিটাল সংবাদ ও মাল্টিমিডিয়া প্ল্যাটফর্ম—<em>“তথ্য, জ্ঞান ও বিনোদন—এক প্ল্যাটফর্মে!”</em> মূলমন্ত্র নিয়ে আমরা নারায়ণগঞ্জ ও সারাদেশের নির্ভরযোগ্য সংবাদ, বিশ্লেষণ, ভিডিও প্রতিবেদন এবং রিলস পরিবেশন করে থাকি।</p>
                     <h3>আমাদের লক্ষ্য</h3>

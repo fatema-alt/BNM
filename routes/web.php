@@ -45,6 +45,9 @@ Route::prefix('en')->name('en.')->group(function () {
     Route::get('/contact', [PageController::class, 'show'])->defaults('pageKey', 'contact')->name('pages.contact');
     Route::get('/privacy-policy', [PageController::class, 'show'])->defaults('pageKey', 'privacy')->name('pages.privacy');
     Route::get('/advertise', [PageController::class, 'show'])->defaults('pageKey', 'advertise')->name('pages.advertise');
+    Route::get('/editorial-policy', [PageController::class, 'show'])->defaults('pageKey', 'editorial-policy')->name('pages.editorial');
+    Route::get('/corrections-policy', [PageController::class, 'show'])->defaults('pageKey', 'corrections-policy')->name('pages.corrections');
+    Route::get('/terms', [PageController::class, 'show'])->defaults('pageKey', 'terms')->name('pages.terms');
     Route::get('/tag/{tag}', [PortalController::class, 'tag'])->name('tag');
     Route::get('/{category}', [PortalController::class, 'category'])
         ->where('category', '[a-z0-9-]+')
@@ -63,6 +66,9 @@ Route::name('bn.')->group(function () {
     Route::get('/contact', [PageController::class, 'show'])->defaults('pageKey', 'contact')->name('pages.contact');
     Route::get('/privacy-policy', [PageController::class, 'show'])->defaults('pageKey', 'privacy')->name('pages.privacy');
     Route::get('/advertise', [PageController::class, 'show'])->defaults('pageKey', 'advertise')->name('pages.advertise');
+    Route::get('/editorial-policy', [PageController::class, 'show'])->defaults('pageKey', 'editorial-policy')->name('pages.editorial');
+    Route::get('/corrections-policy', [PageController::class, 'show'])->defaults('pageKey', 'corrections-policy')->name('pages.corrections');
+    Route::get('/terms', [PageController::class, 'show'])->defaults('pageKey', 'terms')->name('pages.terms');
     Route::get('/tag/{tag}', [PortalController::class, 'tag'])->name('tag');
     Route::get('/{category}', [PortalController::class, 'category'])
         ->where('category', '^(?!admin$|livewire$|storage$|media$|build$|up$|en$)[a-z0-9-]+$')
