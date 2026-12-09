@@ -267,4 +267,146 @@ class NewsPortalTest extends TestCase
         $this->assertTrue(\Illuminate\Support\Facades\Schema::hasTable('static_pages'));
         $this->assertGreaterThanOrEqual(7, \App\Models\StaticPage::count());
     }
+
+    public function test_breaking_ticker_active_and_expired_rendering(): void
+    {
+        \App\Models\BreakingTicker::create([
+            'locale' => 'bn',
+            'title' => 'সক্রিয় ব্রেকিং সংবাদ',
+            'is_active' => true,
+            'expires_at' => now()->addHour(),
+        ]);
+
+        \App\Models\BreakingTicker::create([
+            'locale' => 'bn',
+            'title' => 'মেয়াদোত্তীর্ণ ব্রেকিং সংবাদ',
+            'is_active' => true,
+            'expires_at' => now()->subMinute(),
+        ]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('সক্রিয় ব্রেকিং সংবাদ')
+            ->assertDontSee('মেয়াদোত্তীর্ণ ব্রেকিং সংবাদ');
+
+        $admin = User::factory()->create(['role' => 'chief_editor']);
+        $this->actingAs($admin)->get('/admin/breaking-tickers')->assertOk();
+    }
+
+    public function test_permission_matrix_and_audit_logs_pages(): void
+    {
+        $superAdmin = User::factory()->create(['role' => 'super_admin']);
+        $reporter = User::factory()->create(['role' => 'reporter']);
+
+        $this->assertTrue(\App\Support\PermissionMatrix::userCan('manage_users', $superAdmin));
+        $this->assertFalse(\App\Support\PermissionMatrix::userCan('manage_users', $reporter));
+
+        $this->actingAs($superAdmin)->get('/admin/role-permissions-matrix')->assertOk();
+        $this->actingAs($superAdmin)->get('/admin/audit-logs')->assertOk();
+        $this->actingAs($reporter)->get('/admin/role-permissions-matrix')->assertForbidden();
+    }
+
+    public function test_two_factor_enforcement_and_totp_verification(): void
+    {
+        $chiefEditor = User::factory()->create(['role' => 'chief_editor']);
+        $secret = \App\Support\TotpHelper::generateSecret();
+        $chiefEditor->forceFill([
+            'two_factor_secret' => $secret,
+            'two_factor_enabled' => true,
+            'two_factor_confirmed_at' => now(),
+        ])->save();
+
+        $this->actingAs($chiefEditor)
+            ->withSession(['enforce_2fa_in_tests' => true])
+            ->get('/admin')
+            ->assertRedirect('/admin/two-factor-challenge');
+
+        $code = \App\Support\TotpHelper::getCode($secret);
+        $this->assertTrue(\App\Support\TotpHelper::verifyCode($secret, $code));
+
+        $this->actingAs($chiefEditor)
+            ->withSession(['enforce_2fa_in_tests' => true, 'admin_2fa_verified' => true])
+            ->get('/admin')
+            ->assertOk();
+    }
+
+    public function test_article_revisions_soft_delete_and_correction_note(): void
+    {
+        $category = \App\Models\Category::firstOrFail();
+        $admin = User::factory()->create(['role' => 'chief_editor']);
+        $this->actingAs($admin);
+
+        $article = Article::create([
+            'category_id' => $category->id,
+            'author_id' => $admin->id,
+            'locale' => 'bn',
+            'title' => 'প্রথম শিরোনাম',
+            'slug' => 'revision-test-' . uniqid(),
+            'short_code' => 'rev' . substr(uniqid(), -5),
+            'excerpt' => 'সারাংশ',
+            'body' => '<p>মূল সংবাদ</p>',
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+
+        $article->update([
+            'title' => 'সংশোধিত শিরোনাম',
+            'correction_note' => 'তথ্য সংশোধন: সঠিক সংখ্যা ১০০ জন।',
+        ]);
+
+        $this->assertGreaterThanOrEqual(1, $article->revisions()->count());
+
+        $this->get($article->localizedUrl())
+            ->assertOk()
+            ->assertSee('সংশোধিত শিরোনাম')
+            ->assertSee('তথ্য সংশোধন: সঠিক সংখ্যা ১০০ জন।');
+
+        $article->delete();
+        $this->assertSoftDeleted('articles', ['id' => $article->id]);
+
+        $article->restore();
+        $this->assertNotSoftDeleted('articles', ['id' => $article->id]);
+    }
+
+    public function test_comment_moderation_and_explicit_off_switch(): void
+    {
+        $article = Article::where('status', 'published')->firstOrFail();
+        $url = $article->localizedUrl();
+
+        \App\Models\AiNewsSetting::setValue('comments_enabled', '0');
+
+        $this->post('/comments', [
+            'article_id' => $article->id,
+            'author_name' => 'পাঠক',
+            'body' => 'ভালো প্রতিবেদন',
+            'locale' => 'bn',
+        ])->assertForbidden();
+
+        \App\Models\AiNewsSetting::setValue('comments_enabled', '1');
+
+        $this->post('/comments', [
+            'article_id' => $article->id,
+            'author_name' => 'পাঠক',
+            'body' => 'অনুমোদিত মন্তব্য পরীক্ষা',
+            'locale' => 'bn',
+        ])->assertRedirect();
+
+        $comment = \App\Models\ArticleComment::where('article_id', $article->id)
+            ->where('body', 'অনুমোদিত মন্তব্য পরীক্ষা')
+            ->firstOrFail();
+        $this->assertSame('pending', $comment->status);
+
+        $this->get($url)
+            ->assertOk()
+            ->assertDontSee('অনুমোদিত মন্তব্য পরীক্ষা');
+
+        $comment->update(['status' => 'approved', 'approved_at' => now()]);
+
+        $this->get($url)
+            ->assertOk()
+            ->assertSee('অনুমোদিত মন্তব্য পরীক্ষা');
+
+        $admin = User::factory()->create(['role' => 'chief_editor']);
+        $this->actingAs($admin)->get('/admin/article-comments')->assertOk();
+    }
 }

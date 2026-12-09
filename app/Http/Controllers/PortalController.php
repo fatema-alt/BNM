@@ -5,12 +5,15 @@ namespace App\Http\Controllers;
 use App\Models\AdPlacement;
 use App\Models\AiNewsSetting;
 use App\Models\Article;
+use App\Models\ArticleComment;
+use App\Models\BreakingTicker;
 use App\Models\Category;
 use App\Models\HomepageSlot;
 use App\Models\Tag;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class PortalController extends Controller
@@ -75,6 +78,25 @@ class PortalController extends Controller
             ->limit(5)
             ->get();
 
+        $tickerRecords = Schema::hasTable('breaking_tickers')
+            ? BreakingTicker::with('article.category')
+                ->active()
+                ->where('locale', $locale)
+                ->orderBy('sort_order')
+                ->limit(10)
+                ->get()
+            : collect();
+
+        $breakingItems = $tickerRecords->toBase()->map(fn (BreakingTicker $ticker) => [
+            'title' => $ticker->title,
+            'url' => $ticker->targetUrl(),
+        ])->merge(
+            $breakingStories->toBase()->map(fn (Article $story) => [
+                'title' => $story->title,
+                'url' => $story->localizedUrl(),
+            ])
+        )->unique('title')->take(8);
+
         $trendingTags = Tag::where('is_trending', true)->limit(8)->get();
 
         $verticalSlugs = ['narayanganj', 'bangladesh', 'knowledge', 'sports', 'entertainment', 'business', 'world'];
@@ -107,7 +129,7 @@ class PortalController extends Controller
             'opinionRail' => $opinionRail,
             'videoTeasers' => $videoTeasers,
             'reelsAndVideos' => $reelsAndVideos,
-            'breakingStories' => $breakingStories,
+            'breakingItems' => $breakingItems,
             'trendingTags' => $trendingTags,
             'verticalSections' => $verticalSections,
             'headerAd' => AdPlacement::activeForZone('header_banner', $locale)->latest()->first(),
@@ -277,6 +299,11 @@ class PortalController extends Controller
             ->limit(5)
             ->get();
 
+        $commentsEnabled = AiNewsSetting::getValue('comments_enabled', '0') === '1';
+        $approvedComments = ($commentsEnabled && Schema::hasTable('article_comments'))
+            ? $article->comments()->where('status', 'approved')->limit(50)->get()
+            : collect();
+
         return view('portal.article', [
             'locale' => $locale,
             'article' => $article,
@@ -284,6 +311,8 @@ class PortalController extends Controller
             'switchUrl' => $switchUrl,
             'related' => $related,
             'sidebarStories' => $sidebarStories,
+            'commentsEnabled' => $commentsEnabled,
+            'approvedComments' => $approvedComments,
             'sidebarAd' => AdPlacement::activeForZone('sidebar_top', $locale)->latest()->first(),
             'inArticleAd' => AdPlacement::activeForZone('in_article', $locale)->latest()->first(),
             'navCategories' => $this->navCategories(),
@@ -364,5 +393,35 @@ class PortalController extends Controller
             : 'সাবস্ক্রাইব সম্পন্ন হয়েছে! প্রতিদিন সেরা খবর আপনার ইমেইলে পৌঁছে যাবে।';
 
         return back()->with('newsletter_success', $message);
+    }
+
+    public function storeComment(Request $request): RedirectResponse
+    {
+        if (AiNewsSetting::getValue('comments_enabled', '0') !== '1') {
+            abort(403, 'Comments are currently disabled.');
+        }
+
+        $data = $request->validate([
+            'article_id' => ['required', 'exists:articles,id'],
+            'author_name' => ['required', 'string', 'max:100'],
+            'author_email' => ['nullable', 'email', 'max:150'],
+            'body' => ['required', 'string', 'min:3', 'max:1000'],
+            'locale' => ['nullable', 'in:bn,en'],
+        ]);
+
+        ArticleComment::create([
+            'article_id' => $data['article_id'],
+            'author_name' => strip_tags($data['author_name']),
+            'author_email' => $data['author_email'] ?? null,
+            'body' => strip_tags($data['body']),
+            'status' => 'pending',
+            'ip_address' => $request->ip(),
+        ]);
+
+        $msg = ($data['locale'] ?? 'bn') === 'en'
+            ? 'Thank you! Your comment is awaiting moderation.'
+            : 'ধন্যবাদ! আপনার মন্তব্যটি অনুমোদনের জন্য অপেক্ষমাণ রয়েছে।';
+
+        return back()->with('comment_success', $msg);
     }
 }

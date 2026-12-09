@@ -35,6 +35,7 @@ Route::get('/ads.txt', function () {
     return response($content, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
 })->name('ads.txt');
 Route::post('/newsletter/subscribe', [PortalController::class, 'subscribeNewsletter'])->name('newsletter.subscribe');
+Route::post('/comments', [PortalController::class, 'storeComment'])->name('comments.store');
 
 // English Edition Routes
 Route::prefix('en')->name('en.')->group(function () {

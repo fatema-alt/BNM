@@ -3,14 +3,14 @@
 @section('content')
     <div class="mx-auto max-w-[1200px] px-5 pt-4">
         {{-- Breaking Banner --}}
-        @if ($breakingStories->isNotEmpty())
+        @if (($breakingItems ?? collect())->isNotEmpty())
             <div class="mb-3.5 flex items-center gap-3 overflow-hidden rounded-lg bg-[#fdecee] px-3.5 py-2.5 dark:bg-red-950/40">
                 <span class="shrink-0 rounded bg-[#c8102e] px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-white">
                     {{ $locale === 'bn' ? 'ব্রেকিং' : 'BREAKING' }}
                 </span>
                 <div class="flex items-center gap-6 overflow-x-auto overflow-y-hidden whitespace-nowrap text-sm font-semibold text-[#14181b] dark:text-red-100">
-                    @foreach ($breakingStories as $item)
-                        <a href="{{ $item->localizedUrl() }}" class="hover:text-[#c8102e] hover:underline">{{ $item->title }}</a>
+                    @foreach ($breakingItems as $item)
+                        <a href="{{ $item['url'] }}" class="hover:text-[#c8102e] hover:underline">{{ $item['title'] }}</a>
                     @endforeach
                 </div>
             </div>

@@ -24,7 +24,7 @@ class UserResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return in_array(auth()->user()?->role, ['super_admin', 'chief_editor'], true);
+        return \App\Support\PermissionMatrix::userCan('manage_users');
     }
 
     public static function form(Form $form): Form

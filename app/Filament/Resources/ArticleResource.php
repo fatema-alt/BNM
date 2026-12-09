@@ -4,14 +4,19 @@ namespace App\Filament\Resources;
 
 use App\Filament\Pages\PhotocardStudio;
 use App\Filament\Resources\ArticleResource\Pages;
+use App\Filament\Resources\ArticleResource\RelationManagers\RevisionsRelationManager;
 use App\Models\Article;
 use App\Models\Category;
 use App\Models\MediaItem;
+use App\Support\PermissionMatrix;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Str;
 
 class ArticleResource extends Resource
@@ -23,6 +28,33 @@ class ArticleResource extends Resource
     protected static ?string $navigationGroup = 'Editorial';
 
     protected static ?int $navigationSort = 1;
+
+    public static function canCreate(): bool
+    {
+        return PermissionMatrix::userCan('create_article');
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        if (PermissionMatrix::userCan('edit_all_articles')) {
+            return true;
+        }
+
+        return PermissionMatrix::userCan('edit_own_article') && (int) $record->author_id === (int) auth()->id();
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return PermissionMatrix::userCan('delete_article');
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()
+            ->withoutGlobalScopes([
+                SoftDeletingScope::class,
+            ]);
+    }
 
     public static function form(Form $form): Form
     {
@@ -78,6 +110,11 @@ class ArticleResource extends Resource
                                 Forms\Components\RichEditor::make('body')
                                     ->label('Article Body')
                                     ->required()
+                                    ->columnSpanFull(),
+                                Forms\Components\Textarea::make('correction_note')
+                                    ->label('Public Correction / Update Note (Optional)')
+                                    ->helperText('Displayed publicly on the article when filled to maintain reader trust.')
+                                    ->rows(2)
                                     ->columnSpanFull(),
                             ]),
                         Forms\Components\Section::make('Media & Video')
@@ -240,6 +277,7 @@ class ArticleResource extends Resource
                     ->relationship('category', 'name_bn'),
                 Tables\Filters\TernaryFilter::make('is_ai_generated')
                     ->label('AI Generated'),
+                Tables\Filters\TrashedFilter::make(),
             ])
             ->actions([
                 Tables\Actions\Action::make('photocard')
@@ -269,6 +307,9 @@ class ArticleResource extends Resource
                     ->openUrlInNewTab()
                     ->visible(fn (Article $record): bool => $record->status === 'published'),
                 Tables\Actions\EditAction::make(),
+                Tables\Actions\DeleteAction::make(),
+                Tables\Actions\RestoreAction::make(),
+                Tables\Actions\ForceDeleteAction::make(),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
@@ -279,8 +320,17 @@ class ArticleResource extends Resource
                         ->requiresConfirmation()
                         ->action(fn ($records) => $records->each->update(['status' => 'draft'])),
                     Tables\Actions\DeleteBulkAction::make(),
+                    Tables\Actions\RestoreBulkAction::make(),
+                    Tables\Actions\ForceDeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            RevisionsRelationManager::class,
+        ];
     }
 
     public static function getPages(): array

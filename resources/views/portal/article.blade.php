@@ -160,6 +160,19 @@
                     @endif
                 </div>
 
+                {{-- Public Correction / Update Note --}}
+                @if (filled($article->correction_note))
+                    <div class="mt-5 rounded-lg border-l-4 border-amber-500 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
+                        <div class="font-bold">
+                            {{ $locale === 'bn' ? 'সংশোধনী / হালনাগাদ' : 'Correction / Update' }}
+                            @if ($article->corrected_at)
+                                <span class="ml-1 text-xs font-normal opacity-80">({{ \App\Support\BanglaHelper::formatDateTime($article->corrected_at, $locale) }})</span>
+                            @endif
+                        </div>
+                        <p class="mt-1 leading-relaxed">{{ $article->correction_note }}</p>
+                    </div>
+                @endif
+
                 {{-- Scalable Article Body --}}
                 <div class="article-prose mt-6 text-gray-800 dark:text-slate-200" :style="`font-size: ${fontSize}px`">
                     {!! $article->body !!}
@@ -216,6 +229,52 @@
                                     </div>
                                 </a>
                             @endforeach
+                        </div>
+                    </section>
+                @endif
+
+                {{-- Reader Comments (Shown ONLY when enabled in Admin) --}}
+                @if ($commentsEnabled ?? false)
+                    <section class="mt-10 border-t-2 border-[#0a6b3d] pt-5">
+                        <h2 class="mb-4 text-lg font-extrabold text-gray-900 dark:text-white">
+                            {{ $locale === 'bn' ? 'পাঠকের মন্তব্য' : 'Reader Comments' }}
+                        </h2>
+
+                        @if (session('comment_success'))
+                            <div class="mb-4 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+                                {{ session('comment_success') }}
+                            </div>
+                        @endif
+
+                        <form action="{{ route('comments.store') }}" method="POST" class="mb-6 space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-slate-800 dark:bg-slate-900">
+                            @csrf
+                            <input type="hidden" name="article_id" value="{{ $article->id }}">
+                            <input type="hidden" name="locale" value="{{ $locale }}">
+                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <input type="text" name="author_name" required placeholder="{{ $locale === 'bn' ? 'আপনার নাম *' : 'Your name *' }}"
+                                       class="rounded border border-gray-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800">
+                                <input type="email" name="author_email" placeholder="{{ $locale === 'bn' ? 'ইমেইল (ঐচ্ছিক)' : 'Email (optional)' }}"
+                                       class="rounded border border-gray-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800">
+                            </div>
+                            <textarea name="body" rows="3" required placeholder="{{ $locale === 'bn' ? 'আপনার মতামত লিখুন...' : 'Write your comment...' }}"
+                                      class="w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"></textarea>
+                            <button type="submit" class="rounded bg-[#0a6b3d] px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800">
+                                {{ $locale === 'bn' ? 'মন্তব্য পাঠান' : 'Post Comment' }}
+                            </button>
+                        </form>
+
+                        <div class="space-y-3">
+                            @forelse ($approvedComments as $comment)
+                                <div class="rounded-lg border border-gray-200 p-3.5 dark:border-slate-800">
+                                    <div class="flex items-center justify-between text-xs text-gray-500">
+                                        <span class="font-bold text-gray-900 dark:text-slate-200">{{ $comment->author_name }}</span>
+                                        <span>{{ \App\Support\BanglaHelper::relativeTime($comment->created_at, $locale) }}</span>
+                                    </div>
+                                    <p class="mt-1.5 text-sm text-gray-700 dark:text-slate-300">{{ $comment->body }}</p>
+                                </div>
+                            @empty
+                                <p class="text-xs text-gray-500">{{ $locale === 'bn' ? 'এখনো কোনো মন্তব্য নেই।' : 'No comments yet.' }}</p>
+                            @endforelse
                         </div>
                     </section>
                 @endif

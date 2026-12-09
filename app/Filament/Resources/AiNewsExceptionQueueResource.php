@@ -24,6 +24,11 @@ class AiNewsExceptionQueueResource extends Resource
 
     protected static ?int $navigationSort = 3;
 
+    public static function canViewAny(): bool
+    {
+        return \App\Support\PermissionMatrix::userCan('manage_ai');
+    }
+
     public static function getNavigationBadge(): ?string
     {
         $open = AiNewsExceptionQueue::where('status', 'open')->count();

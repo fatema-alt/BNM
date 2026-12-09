@@ -2,15 +2,19 @@
 
 namespace App\Models;
 
+use App\Support\AuditLogger;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class Article extends Model
 {
+    use SoftDeletes;
     protected $fillable = [
         'short_code',
         'translation_group_id',
@@ -27,6 +31,8 @@ class Article extends Model
         'canonical_url',
         'excerpt',
         'body',
+        'correction_note',
+        'corrected_at',
         'featured_image',
         'featured_image_caption',
         'image_alt',
@@ -52,6 +58,7 @@ class Article extends Model
             'is_featured' => 'boolean',
             'is_ai_generated' => 'boolean',
             'ai_image_metadata' => 'array',
+            'corrected_at' => 'datetime',
             'published_at' => 'datetime',
             'views_count' => 'integer',
         ];
@@ -85,6 +92,30 @@ class Article extends Model
                 \App\Jobs\DistributePublishedArticleJob::dispatch($article->id);
             }
         });
+
+        static::updating(function (Article $article) {
+            if ($article->isDirty('correction_note') && filled($article->correction_note)) {
+                $article->corrected_at = now();
+            }
+
+            if (Schema::hasTable('article_revisions') && $article->isDirty(['title', 'subtitle', 'excerpt', 'body', 'correction_note'])) {
+                ArticleRevision::create([
+                    'article_id' => $article->id,
+                    'user_id' => auth()->id(),
+                    'title' => (string) $article->getOriginal('title'),
+                    'subtitle' => $article->getOriginal('subtitle'),
+                    'excerpt' => $article->getOriginal('excerpt'),
+                    'body' => (string) $article->getOriginal('body'),
+                    'correction_note' => $article->getOriginal('correction_note'),
+                    'created_at' => now(),
+                ]);
+            }
+        });
+
+        static::created(fn (Article $article) => AuditLogger::log('article_created', self::class, $article->id, ['title' => $article->title]));
+        static::updated(fn (Article $article) => AuditLogger::log('article_updated', self::class, $article->id, ['status' => $article->status]));
+        static::deleted(fn (Article $article) => AuditLogger::log('article_trashed', self::class, $article->id, ['title' => $article->title]));
+        static::restored(fn (Article $article) => AuditLogger::log('article_restored', self::class, $article->id, ['title' => $article->title]));
     }
 
     public function category(): BelongsTo
@@ -110,6 +141,16 @@ class Article extends Model
     public function homepageSlots(): HasMany
     {
         return $this->hasMany(HomepageSlot::class);
+    }
+
+    public function revisions(): HasMany
+    {
+        return $this->hasMany(ArticleRevision::class)->orderByDesc('created_at');
+    }
+
+    public function comments(): HasMany
+    {
+        return $this->hasMany(ArticleComment::class)->latest();
     }
 
     public function scopePublished(Builder $query): Builder

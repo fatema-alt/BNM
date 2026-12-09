@@ -18,6 +18,11 @@ class AdPlacementResource extends Resource
 
     protected static ?string $navigationGroup = 'Layout & Ads';
 
+    public static function canViewAny(): bool
+    {
+        return \App\Support\PermissionMatrix::userCan('manage_ads');
+    }
+
     public static function form(Form $form): Form
     {
         return $form->schema([
