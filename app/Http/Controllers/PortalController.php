@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\AdPlacement;
+use App\Models\AiNewsSetting;
 use App\Models\Article;
 use App\Models\Category;
 use App\Models\HomepageSlot;
 use App\Models\Tag;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
@@ -336,5 +338,31 @@ class PortalController extends Controller
         }
 
         return $picked;
+    }
+
+    public function subscribeNewsletter(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:180'],
+            'locale' => ['nullable', 'in:bn,en'],
+        ]);
+
+        $email = strtolower(trim($data['email']));
+        $existing = json_decode((string) AiNewsSetting::getValue('newsletter_subscribers', '[]'), true);
+        if (! is_array($existing)) {
+            $existing = [];
+        }
+
+        if (! in_array($email, $existing, true)) {
+            $existing[] = $email;
+            AiNewsSetting::setValue('newsletter_subscribers', json_encode($existing));
+        }
+
+        $locale = $data['locale'] ?? 'bn';
+        $message = $locale === 'en'
+            ? 'Subscribed! You will receive our daily top stories.'
+            : 'সাবস্ক্রাইব সম্পন্ন হয়েছে! প্রতিদিন সেরা খবর আপনার ইমেইলে পৌঁছে যাবে।';
+
+        return back()->with('newsletter_success', $message);
     }
 }

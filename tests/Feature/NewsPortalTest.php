@@ -177,4 +177,15 @@ class NewsPortalTest extends TestCase
         $admin = User::where('email', 'admin@bangladeshnewsmedia.net')->firstOrFail();
         $this->actingAs($admin)->get('/admin/distribution-settings')->assertOk();
     }
+
+    public function test_newsletter_subscription_stores_email(): void
+    {
+        $this->post('/newsletter/subscribe', [
+            'email' => 'reader@example.com',
+            'locale' => 'bn',
+        ])->assertRedirect();
+
+        $saved = json_decode((string) \App\Models\AiNewsSetting::getValue('newsletter_subscribers', '[]'), true);
+        $this->assertContains('reader@example.com', $saved);
+    }
 }

@@ -1,40 +1,50 @@
-<div class="rounded border border-gray-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-    {{-- Tab Buttons --}}
-    <div class="grid grid-cols-3 border-b border-gray-200 text-center text-sm font-bold dark:border-slate-800">
-        <button type="button" wire:click="switchTab('latest')"
-                class="py-2.5 transition {{ $activeTab === 'latest' ? 'border-b-2 border-red-600 text-red-600' : 'text-gray-600 hover:text-gray-900 dark:text-slate-400' }}">
-            {{ $locale === 'bn' ? 'সর্বশেষ' : 'Latest' }}
-        </button>
-        <button type="button" wire:click="switchTab('most_read')"
-                class="py-2.5 transition {{ $activeTab === 'most_read' ? 'border-b-2 border-red-600 text-red-600' : 'text-gray-600 hover:text-gray-900 dark:text-slate-400' }}">
-            {{ $locale === 'bn' ? 'পঠিত' : 'Most Read' }}
-        </button>
-        <button type="button" wire:click="switchTab('featured')"
-                class="py-2.5 transition {{ $activeTab === 'featured' ? 'border-b-2 border-red-600 text-red-600' : 'text-gray-600 hover:text-gray-900 dark:text-slate-400' }}">
-            {{ $locale === 'bn' ? 'আলোচিত' : 'Featured' }}
-        </button>
+<div class="border-t-[3px] border-[#0a6b3d] pt-2.5">
+    {{-- Header with Tabs --}}
+    <div class="mb-2 flex items-baseline justify-between border-b border-[#e3e8e5] pb-2 dark:border-slate-800">
+        <div class="flex items-center gap-4 text-sm font-bold">
+            <button type="button" wire:click="switchTab('latest')"
+                    class="{{ $activeTab === 'latest' ? 'text-[#0a6b3d] dark:text-emerald-400' : 'text-[#5b6670] hover:text-[#14181b] dark:text-slate-400' }}">
+                {{ $locale === 'bn' ? 'সর্বশেষ' : 'Latest' }}
+            </button>
+            <button type="button" wire:click="switchTab('most_read')"
+                    class="{{ $activeTab === 'most_read' ? 'text-[#0a6b3d] dark:text-emerald-400' : 'text-[#5b6670] hover:text-[#14181b] dark:text-slate-400' }}">
+                {{ $locale === 'bn' ? 'পঠিত' : 'Most Read' }}
+            </button>
+            <button type="button" wire:click="switchTab('featured')"
+                    class="{{ $activeTab === 'featured' ? 'text-[#0a6b3d] dark:text-emerald-400' : 'text-[#5b6670] hover:text-[#14181b] dark:text-slate-400' }}">
+                {{ $locale === 'bn' ? 'আলোচিত' : 'Featured' }}
+            </button>
+        </div>
+        <a href="{{ $locale === 'en' ? route('en.latest') : route('bn.latest') }}" class="text-[13px] font-semibold text-[#c8102e] hover:underline">
+            {{ $locale === 'bn' ? 'সব দেখুন' : 'View All' }}
+        </a>
     </div>
 
-    {{-- Ranked 1-5 List --}}
-    <ol class="divide-y divide-gray-100 dark:divide-slate-800">
-        @forelse ($stories as $index => $story)
-            <li class="flex items-start gap-3 p-3.5 hover:bg-gray-50 dark:hover:bg-slate-800/40">
-                <span class="mt-0.5 text-2xl font-extrabold leading-none text-gray-300 dark:text-slate-600">
-                    {{ $locale === 'bn' ? \App\Support\BanglaHelper::digits($index + 1) : ($index + 1) }}
-                </span>
-                <div class="min-w-0 flex-1">
-                    <a href="{{ $story->localizedUrl() }}" class="line-clamp-2 text-sm font-semibold leading-snug text-gray-900 hover:text-emerald-700 dark:text-slate-100 dark:group-hover:text-emerald-400">
+    {{-- Clean 1fr 104px Editorial List --}}
+    <div class="divide-y divide-[#e3e8e5] dark:divide-slate-800">
+        @forelse ($stories as $story)
+            <article class="grid grid-cols-[1fr_104px] items-start gap-3.5 py-3.5">
+                <div class="min-w-0">
+                    @if ($story->kicker || $story->category)
+                        <div class="text-xs font-bold text-[#c8102e]">
+                            {{ $story->kicker ?: $story->category?->label($locale) }}
+                        </div>
+                    @endif
+                    <a href="{{ $story->localizedUrl() }}" class="font-editorial mt-0.5 line-clamp-2 block text-[16px] font-bold leading-snug text-[#14181b] hover:text-[#0a6b3d] dark:text-slate-100 dark:hover:text-emerald-400">
                         {{ $story->title }}
                     </a>
-                    <div class="mt-1 text-[11px] text-gray-500 dark:text-slate-400">
-                        {{ $story->category?->label($locale) }} · {{ \App\Support\BanglaHelper::relativeTime($story->published_at, $locale) }}
+                    <div class="mt-1 text-xs text-[#5b6670] dark:text-slate-400">
+                        {{ \App\Support\BanglaHelper::relativeTime($story->published_at, $locale) }}
                     </div>
                 </div>
-            </li>
+                <a href="{{ $story->localizedUrl() }}" class="block overflow-hidden rounded-md bg-[#cfe3d8]">
+                    <img src="{{ $story->imageUrl() }}" alt="{{ $story->image_alt ?: $story->title }}" class="h-[72px] w-[104px] object-cover transition hover:scale-105" loading="lazy">
+                </a>
+            </article>
         @empty
-            <li class="p-4 text-center text-xs text-gray-500">
+            <div class="py-6 text-center text-xs text-[#5b6670]">
                 {{ $locale === 'bn' ? 'কোনো সংবাদ পাওয়া যায়নি।' : 'No stories found.' }}
-            </li>
+            </div>
         @endforelse
-    </ol>
+    </div>
 </div>
