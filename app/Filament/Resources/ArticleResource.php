@@ -214,6 +214,21 @@ class ArticleResource extends Resource
                     ->icon('heroicon-o-photo')
                     ->color('success')
                     ->url(fn (Article $record): string => PhotocardStudio::getUrl(['article' => $record->id])),
+                Tables\Actions\Action::make('distribute')
+                    ->label('Push / FB')
+                    ->icon('heroicon-o-share')
+                    ->color('info')
+                    ->visible(fn (Article $record): bool => $record->status === 'published')
+                    ->action(function (Article $record) {
+                        $pushed = app(\App\Services\Distribution\OneSignalService::class)->sendArticleNotification($record, force: true);
+                        $shared = app(\App\Services\Distribution\FacebookAutoShareService::class)->shareArticle($record, force: true);
+
+                        \Filament\Notifications\Notification::make()
+                            ->title('Distribution triggered')
+                            ->body('OneSignal: ' . ($pushed ? 'Sent' : 'Skipped/Not configured') . ' · Facebook: ' . ($shared ? 'Shared' : 'Skipped/Not configured'))
+                            ->info()
+                            ->send();
+                    }),
                 Tables\Actions\Action::make('view_live')
                     ->label('View')
                     ->icon('heroicon-o-arrow-top-right-on-square')

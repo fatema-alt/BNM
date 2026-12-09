@@ -123,4 +123,53 @@ class NewsPortalTest extends TestCase
         $admin = User::where('email', 'admin@bangladeshnewsmedia.net')->firstOrFail();
         $this->actingAs($admin)->get('/admin/site-seo-settings')->assertOk();
     }
+
+    public function test_bilingual_corporate_and_legal_pages_load(): void
+    {
+        $this->get('/about')->assertOk()->assertSee('আমাদের সম্পর্কে');
+        $this->get('/contact')->assertOk()->assertSee('bangladeshnewsmedia365@gmail.com');
+        $this->get('/privacy-policy')->assertOk()->assertSee('গোপনীয়তা নীতি');
+        $this->get('/advertise')->assertOk()->assertSee('বিজ্ঞাপন');
+
+        $this->get('/en/about')->assertOk()->assertSee('About Us');
+        $this->get('/en/contact')->assertOk()->assertSee('Contact Us');
+        $this->get('/en/privacy-policy')->assertOk()->assertSee('Privacy Policy');
+        $this->get('/en/advertise')->assertOk()->assertSee('Advertise With Us');
+    }
+
+    public function test_admin_user_manager_allows_super_admin_and_restricts_reporter(): void
+    {
+        $admin = User::where('email', 'admin@bangladeshnewsmedia.net')->firstOrFail();
+        $reporter = User::where('email', 'reporter@bangladeshnewsmedia.net')->firstOrFail();
+
+        $this->actingAs($admin)->get('/admin/users')->assertOk();
+        $this->actingAs($reporter)->get('/admin/users')->assertStatus(403);
+    }
+
+    public function test_onesignal_push_and_facebook_auto_share_work_with_encrypted_secrets(): void
+    {
+        \App\Models\AiNewsSetting::setValue('onesignal_enabled', '1');
+        \App\Models\AiNewsSetting::setValue('onesignal_breaking_only', '0');
+        \App\Models\AiNewsSetting::setValue('onesignal_app_id', 'test-onesignal-app-id');
+        \App\Models\AiNewsSetting::setEncrypted('onesignal_rest_api_key', 'secret-onesignal-key');
+
+        \App\Models\AiNewsSetting::setValue('fb_auto_share_enabled', '1');
+        \App\Models\AiNewsSetting::setValue('fb_page_id', '1234567890');
+        \App\Models\AiNewsSetting::setEncrypted('fb_page_access_token', 'secret-fb-token');
+
+        $this->get('/')->assertOk()->assertSee('test-onesignal-app-id');
+
+        \Illuminate\Support\Facades\Http::fake([
+            'https://api.onesignal.com/*' => \Illuminate\Support\Facades\Http::response(['id' => 'os-1'], 200),
+            'https://graph.facebook.com/*' => \Illuminate\Support\Facades\Http::response(['id' => 'fb-1'], 200),
+        ]);
+
+        $article = Article::published()->firstOrFail();
+
+        $this->assertTrue(app(\App\Services\Distribution\OneSignalService::class)->sendArticleNotification($article));
+        $this->assertTrue(app(\App\Services\Distribution\FacebookAutoShareService::class)->shareArticle($article));
+
+        $admin = User::where('email', 'admin@bangladeshnewsmedia.net')->firstOrFail();
+        $this->actingAs($admin)->get('/admin/distribution-settings')->assertOk();
+    }
 }

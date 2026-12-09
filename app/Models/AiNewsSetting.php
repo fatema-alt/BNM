@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Schema;
 
 class AiNewsSetting extends Model
@@ -53,5 +54,25 @@ class AiNewsSetting extends Model
         }
 
         Cache::forget("bnm_setting:{$key}");
+    }
+
+    public static function setEncrypted(string $key, ?string $value): void
+    {
+        $encrypted = filled($value) ? Crypt::encryptString($value) : null;
+        static::setValue($key, $encrypted);
+    }
+
+    public static function getEncrypted(string $key): ?string
+    {
+        $raw = static::getValue($key);
+        if (blank($raw)) {
+            return null;
+        }
+
+        try {
+            return Crypt::decryptString($raw);
+        } catch (\Throwable) {
+            return null;
+        }
     }
 }

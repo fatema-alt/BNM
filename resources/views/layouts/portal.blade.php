@@ -33,6 +33,15 @@
     @if ($adsenseClient = \App\Models\AiNewsSetting::getValue('adsense_client_id'))
         <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ $adsenseClient }}" crossorigin="anonymous"></script>
     @endif
+    @if (\App\Models\AiNewsSetting::getValue('onesignal_enabled', '0') === '1' && ($oneSignalAppId = \App\Models\AiNewsSetting::getValue('onesignal_app_id')))
+        <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+        <script>
+            window.OneSignalDeferred = window.OneSignalDeferred || [];
+            OneSignalDeferred.push(async function(OneSignal) {
+                await OneSignal.init({ appId: @js($oneSignalAppId) });
+            });
+        </script>
+    @endif
     @stack('head')
 </head>
 <body class="min-h-screen bg-white text-gray-900 transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100">
@@ -228,12 +237,14 @@
                 </div>
 
                 <div class="md:col-span-3">
-                    <div class="mb-2 text-xs font-bold uppercase tracking-wider text-gray-400">{{ $locale === 'bn' ? 'সংযুক্ত থাকুন' : 'Connect' }}</div>
+                    <div class="mb-2 text-xs font-bold uppercase tracking-wider text-gray-400">{{ $locale === 'bn' ? 'সংযুক্ত থাকুন ও নীতিমালা' : 'Connect & Policies' }}</div>
                     <ul class="space-y-1.5 text-xs">
+                        <li><a href="{{ $locale === 'en' ? route('en.pages.about') : route('bn.pages.about') }}" class="hover:text-emerald-700">{{ $locale === 'bn' ? 'আমাদের সম্পর্কে' : 'About Us' }}</a></li>
+                        <li><a href="{{ $locale === 'en' ? route('en.pages.contact') : route('bn.pages.contact') }}" class="hover:text-emerald-700">{{ $locale === 'bn' ? 'যোগাযোগ' : 'Contact Us' }}</a></li>
+                        <li><a href="{{ $locale === 'en' ? route('en.pages.advertise') : route('bn.pages.advertise') }}" class="hover:text-emerald-700">{{ $locale === 'bn' ? 'বিজ্ঞাপন' : 'Advertise With Us' }}</a></li>
+                        <li><a href="{{ $locale === 'en' ? route('en.pages.privacy') : route('bn.pages.privacy') }}" class="hover:text-emerald-700">{{ $locale === 'bn' ? 'গোপনীয়তা নীতি' : 'Privacy Policy' }}</a></li>
                         <li><a href="https://www.facebook.com/bangladeshnewsmediaofficial" target="_blank" rel="noopener" class="hover:text-emerald-700">Facebook (@bangladeshnewsmediaofficial)</a></li>
-                        <li><a href="https://www.youtube.com/@bangladeshnewsmedia" target="_blank" rel="noopener" class="hover:text-emerald-700">YouTube Channel</a></li>
                         <li><a href="{{ $locale === 'en' ? route('en.rss') : route('bn.rss') }}" class="hover:text-emerald-700">RSS Feed</a></li>
-                        <li><a href="{{ route('news-sitemap') }}" class="hover:text-emerald-700">Google News Sitemap</a></li>
                     </ul>
                 </div>
             </div>

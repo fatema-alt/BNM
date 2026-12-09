@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\FeedController;
+use App\Http\Controllers\PageController;
 use App\Http\Controllers\PortalController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -39,6 +40,10 @@ Route::prefix('en')->name('en.')->group(function () {
     Route::get('/', [PortalController::class, 'home'])->name('home');
     Route::get('/latest', [PortalController::class, 'latest'])->name('latest');
     Route::get('/search', [PortalController::class, 'search'])->name('search');
+    Route::get('/about', [PageController::class, 'show'])->defaults('pageKey', 'about')->name('pages.about');
+    Route::get('/contact', [PageController::class, 'show'])->defaults('pageKey', 'contact')->name('pages.contact');
+    Route::get('/privacy-policy', [PageController::class, 'show'])->defaults('pageKey', 'privacy')->name('pages.privacy');
+    Route::get('/advertise', [PageController::class, 'show'])->defaults('pageKey', 'advertise')->name('pages.advertise');
     Route::get('/tag/{tag}', [PortalController::class, 'tag'])->name('tag');
     Route::get('/{category}', [PortalController::class, 'category'])
         ->where('category', '[a-z0-9-]+')
@@ -53,11 +58,15 @@ Route::name('bn.')->group(function () {
     Route::get('/', [PortalController::class, 'home'])->name('home');
     Route::get('/latest', [PortalController::class, 'latest'])->name('latest');
     Route::get('/search', [PortalController::class, 'search'])->name('search');
+    Route::get('/about', [PageController::class, 'show'])->defaults('pageKey', 'about')->name('pages.about');
+    Route::get('/contact', [PageController::class, 'show'])->defaults('pageKey', 'contact')->name('pages.contact');
+    Route::get('/privacy-policy', [PageController::class, 'show'])->defaults('pageKey', 'privacy')->name('pages.privacy');
+    Route::get('/advertise', [PageController::class, 'show'])->defaults('pageKey', 'advertise')->name('pages.advertise');
     Route::get('/tag/{tag}', [PortalController::class, 'tag'])->name('tag');
     Route::get('/{category}', [PortalController::class, 'category'])
-        ->where('category', '^(?!admin$|livewire$|storage$|build$|up$|en$)[a-z0-9-]+$')
+        ->where('category', '^(?!admin$|livewire$|storage$|media$|build$|up$|en$)[a-z0-9-]+$')
         ->name('category');
     Route::get('/{category}/{shortCode}', [PortalController::class, 'article'])
-        ->where(['category' => '^(?!admin$|livewire$|storage$|build$|up$|en$)[a-z0-9-]+$', 'shortCode' => '[a-zA-Z0-9]+'])
+        ->where(['category' => '^(?!admin$|livewire$|storage$|media$|build$|up$|en$)[a-z0-9-]+$', 'shortCode' => '[a-zA-Z0-9]+'])
         ->name('article.show');
 });

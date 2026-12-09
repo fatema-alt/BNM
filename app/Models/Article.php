@@ -70,6 +70,19 @@ class Article extends Model
                 $article->published_at = now();
             }
         });
+
+        static::saved(function (Article $article) {
+            $shouldDistribute = $article->status === 'published'
+                && ($article->wasRecentlyCreated || $article->wasChanged('status'));
+
+            if (! $shouldDistribute) {
+                return;
+            }
+
+            if (AiNewsSetting::getValue('onesignal_enabled', '0') === '1' || AiNewsSetting::getValue('fb_auto_share_enabled', '0') === '1') {
+                \App\Jobs\DistributePublishedArticleJob::dispatch($article->id);
+            }
+        });
     }
 
     public function category(): BelongsTo
