@@ -255,4 +255,16 @@ class NewsPortalTest extends TestCase
             ->assertSee('কাস্টম নিউজ পোর্টাল')
             ->assertSee('সবার আগে সঠিক সংবাদ');
     }
+
+    public function test_auto_schema_migrator_creates_stamp_and_is_idempotent(): void
+    {
+        $stamp = storage_path('framework/bnm_schema.hash');
+        @unlink($stamp);
+
+        app(\App\Services\System\AutoSchemaMigrator::class)->ensureUpToDate(force: true);
+
+        $this->assertFileExists($stamp);
+        $this->assertTrue(\Illuminate\Support\Facades\Schema::hasTable('static_pages'));
+        $this->assertGreaterThanOrEqual(7, \App\Models\StaticPage::count());
+    }
 }

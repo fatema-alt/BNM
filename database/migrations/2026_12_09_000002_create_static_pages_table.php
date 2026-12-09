@@ -8,16 +8,18 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('static_pages', function (Blueprint $table) {
-            $table->id();
-            $table->string('slug')->unique();
-            $table->string('title_bn');
-            $table->string('title_en');
-            $table->longText('body_bn');
-            $table->longText('body_en');
-            $table->boolean('is_published')->default(true);
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('static_pages')) {
+            Schema::create('static_pages', function (Blueprint $table) {
+                $table->id();
+                $table->string('slug')->unique();
+                $table->string('title_bn');
+                $table->string('title_en');
+                $table->longText('body_bn');
+                $table->longText('body_en');
+                $table->boolean('is_published')->default(true);
+                $table->timestamps();
+            });
+        }
     }
 
     public function down(): void
