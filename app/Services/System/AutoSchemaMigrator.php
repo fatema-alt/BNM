@@ -17,7 +17,13 @@ class AutoSchemaMigrator
         $currentHash = md5(implode('|', array_map('basename', $files)));
         $stampFile = storage_path('framework/bnm_schema.hash');
 
-        if (! $force && is_file($stampFile) && trim((string) @file_get_contents($stampFile)) === $currentHash) {
+        $stampMatches = is_file($stampFile) && trim((string) @file_get_contents($stampFile)) === $currentHash;
+        $schemaReady = Schema::hasTable('static_pages')
+            && Schema::hasTable('breaking_tickers')
+            && Schema::hasTable('article_comments')
+            && Schema::hasColumn('articles', 'deleted_at');
+
+        if (! $force && $stampMatches && $schemaReady) {
             return;
         }
 
@@ -34,8 +40,14 @@ class AutoSchemaMigrator
         }
 
         try {
+            $stampMatches = is_file($stampFile) && trim((string) @file_get_contents($stampFile)) === $currentHash;
+            $schemaReady = Schema::hasTable('static_pages')
+                && Schema::hasTable('breaking_tickers')
+                && Schema::hasTable('article_comments')
+                && Schema::hasColumn('articles', 'deleted_at');
+
             // Re-check inside lock
-            if (! $force && is_file($stampFile) && trim((string) @file_get_contents($stampFile)) === $currentHash) {
+            if (! $force && $stampMatches && $schemaReady) {
                 return;
             }
 

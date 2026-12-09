@@ -8,6 +8,7 @@ use App\Support\PermissionMatrix;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Schema;
 
 class ArticleCommentResource extends Resource
 {
@@ -28,6 +29,10 @@ class ArticleCommentResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
+        if (! Schema::hasTable('article_comments')) {
+            return null;
+        }
+
         $pending = ArticleComment::where('status', 'pending')->count();
 
         return $pending > 0 ? (string) $pending : null;
