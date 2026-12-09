@@ -27,7 +27,7 @@
                 'name' => 'Bangladesh News Media',
                 'logo' => [
                     '@type' => 'ImageObject',
-                    'url' => asset('images/bnm-logo.svg'),
+                    'url' => asset('images/bnm-logo.jpg'),
                 ],
             ],
             'inLanguage' => $locale === 'bn' ? 'bn-BD' : 'en',

@@ -28,6 +28,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->brandName('BNM Newsroom')
+            ->favicon(asset('images/bnm-logo.jpg'))
             ->databaseNotifications()
             ->colors([
                 'primary' => Color::Emerald,

@@ -4,6 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="icon" type="image/jpeg" href="{{ asset('images/bnm-logo.jpg') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/bnm-logo.jpg') }}">
     <title>@yield('title', $locale === 'bn' ? 'বাংলাদেশ নিউজ মিডিয়া | তথ্য, জ্ঞান ও বিনোদন—এক প্ল্যাটফর্মে!' : 'Bangladesh News Media | Information, Knowledge & Entertainment')</title>
     <meta name="description" content="@yield('meta_description', $locale === 'bn' ? 'বাংলাদেশ নিউজ মিডিয়া (বিএনএম) — সত্যের সন্ধানে, দেশের সেবায়। বাংলাদেশ, নারায়ণগঞ্জ, বিশ্ব, অর্থনীতি, খেলা ও বিনোদনের সর্বশেষ সংবাদ।' : 'Bangladesh News Media (BNM) — Trusted news, knowledge, and video stories from Bangladesh and Narayanganj.')">
 
@@ -50,7 +52,7 @@
         <div class="mx-auto max-w-7xl px-4">
             <div class="flex flex-wrap items-center justify-between gap-4 border-b border-gray-100 py-3 dark:border-slate-800/80">
                 <a href="{{ $locale === 'en' ? route('en.home') : route('bn.home') }}" class="flex items-center gap-3">
-                    <img src="{{ asset('images/bnm-logo.svg') }}" alt="Bangladesh News Media" class="h-12 w-12 rounded-full border border-emerald-700/20 bg-white p-0.5 shadow-sm">
+                    <img src="{{ asset('images/bnm-logo.jpg') }}" alt="Bangladesh News Media" class="h-12 w-12 rounded-full border border-emerald-700/20 bg-white p-0.5 shadow-sm">
                     <div>
                         <div class="flex items-center gap-2">
                             <span class="text-xl font-extrabold tracking-tight text-emerald-800 dark:text-emerald-400 sm:text-2xl">
@@ -148,7 +150,7 @@
         <div class="mx-auto max-w-6xl px-4 py-6">
             <div class="flex items-center justify-between border-b border-gray-200 pb-4 dark:border-slate-800">
                 <div class="flex items-center gap-3">
-                    <img src="{{ asset('images/bnm-logo.svg') }}" alt="BNM" class="h-10 w-10 rounded-full">
+                    <img src="{{ asset('images/bnm-logo.jpg') }}" alt="BNM" class="h-10 w-10 rounded-full">
                     <div>
                         <div class="text-lg font-bold text-emerald-800 dark:text-emerald-400">Bangladesh News Media</div>
                         <div class="text-xs text-gray-500">তথ্য, জ্ঞান ও বিনোদন—এক প্ল্যাটফর্মে!</div>
@@ -212,7 +214,7 @@
             <div class="grid grid-cols-1 gap-8 border-b border-gray-200 pb-8 md:grid-cols-12 dark:border-slate-800">
                 <div class="md:col-span-5">
                     <div class="flex items-center gap-3">
-                        <img src="{{ asset('images/bnm-logo.svg') }}" alt="BNM" class="h-11 w-11 rounded-full bg-white p-0.5 shadow-sm">
+                        <img src="{{ asset('images/bnm-logo.jpg') }}" alt="BNM" class="h-11 w-11 rounded-full bg-white p-0.5 shadow-sm">
                         <div>
                             <div class="text-lg font-extrabold text-emerald-800 dark:text-emerald-400">Bangladesh News Media</div>
                             <div class="text-xs text-gray-500 dark:text-slate-400">তথ্য, জ্ঞান ও বিনোদন—এক প্ল্যাটফর্মে!</div>

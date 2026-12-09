@@ -91,7 +91,7 @@
                 {{-- Brand Header --}}
                 <div class="flex items-center justify-between pt-1">
                     <div class="flex items-center gap-2.5">
-                        <img src="{{ asset('images/bnm-logo.svg') }}" alt="BNM" class="h-10 w-10 rounded-full bg-white p-0.5 shadow">
+                        <img src="{{ asset('images/bnm-logo.jpg') }}" alt="BNM" class="h-10 w-10 rounded-full bg-white p-0.5 shadow">
                         <div>
                             <div class="text-sm font-bold tracking-wide text-white">Bangladesh News Media</div>
                             <div class="text-[11px] font-medium text-emerald-200">সত্যের সন্ধানে · দেশের সেবায়</div>
