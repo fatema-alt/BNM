@@ -112,11 +112,23 @@ class BusinessPromoLandingTest extends TestCase
     {
         $page = PromoLandingConfig::defaultPage();
         $page['en']['hero_title'] = 'Custom Dynamic Headline From Admin';
+        $page['showcase_reels'] = [
+            [
+                'url' => 'https://www.facebook.com/reel/987654321012345',
+                'tag_bn' => 'নতুন ফিচার',
+                'tag_en' => 'NEW FEATURE',
+                'title_bn' => 'কাস্টম রিলস টেস্ট',
+                'title_en' => 'Custom Admin Reel Title',
+                'thumbnail_url' => '',
+            ],
+        ];
         AiNewsSetting::setValue(PromoLandingConfig::PAGE_SETTING_KEY, json_encode($page));
 
         $this->get('/en/promote')
             ->assertOk()
-            ->assertSee('Custom Dynamic Headline From Admin');
+            ->assertSee('Custom Dynamic Headline From Admin')
+            ->assertSee('Custom Admin Reel Title')
+            ->assertSee('987654321012345');
     }
 
     public function test_honeypot_blocks_bot_submission_silently(): void

@@ -35,6 +35,32 @@ class PromoLandingConfig
             'show_showcase' => true,
             'show_steps' => true,
             'show_faq' => true,
+            'showcase_reels' => [
+                [
+                    'url' => 'https://www.facebook.com/reel/1510115857884716',
+                    'tag_bn' => 'লোকাল বিজনেস স্পটলাইট',
+                    'tag_en' => 'LOCAL BUSINESS',
+                    'title_bn' => 'বিজনেস প্রমোশন ফিচার — পর্ব ১',
+                    'title_en' => 'Business Promotion Feature — Episode 1',
+                    'thumbnail_url' => '',
+                ],
+                [
+                    'url' => 'https://www.facebook.com/reel/2461527587586979',
+                    'tag_bn' => 'ব্র্যান্ড স্টোরি রিলস',
+                    'tag_en' => 'BRAND STORY',
+                    'title_bn' => 'বিজনেস প্রমোশন ফিচার — পর্ব ২',
+                    'title_en' => 'Business Promotion Feature — Episode 2',
+                    'thumbnail_url' => '',
+                ],
+                [
+                    'url' => 'https://www.facebook.com/reel/1539962211382386',
+                    'tag_bn' => 'কাস্টমার রিচ ক্যাম্পেইন',
+                    'tag_en' => 'CUSTOMER STORY',
+                    'title_bn' => 'বিজনেস প্রমোশন ফিচার — পর্ব ৩',
+                    'title_en' => 'Business Promotion Feature — Episode 3',
+                    'thumbnail_url' => '',
+                ],
+            ],
             'bn' => [
                 'hero_badge' => 'বিজনেস প্রমোশন সিরিজ — সম্পূর্ণ ফ্রি',
                 'hero_title' => 'আপনার ব্যবসার ফ্রি প্রমোশনাল ভিডিও — তৈরি ও প্রকাশ করবে বাংলাদেশ নিউজ মিডিয়া',
@@ -157,7 +183,54 @@ class PromoLandingConfig
             return $defaults;
         }
 
-        return array_replace_recursive($defaults, $decoded);
+        // Preserve exact saved showcase_reels list when present instead of merging with defaults
+        $merged = array_replace_recursive($defaults, $decoded);
+        if (array_key_exists('showcase_reels', $decoded) && is_array($decoded['showcase_reels'])) {
+            $merged['showcase_reels'] = $decoded['showcase_reels'];
+        }
+
+        return $merged;
+    }
+
+    /**
+     * Build normalized showcase reels from admin settings.
+     *
+     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     */
+    public static function showcaseReels(): \Illuminate\Support\Collection
+    {
+        $page = self::page();
+        $items = $page['showcase_reels'] ?? self::defaultPage()['showcase_reels'];
+
+        return collect($items)
+            ->filter(fn ($item) => is_array($item) && filled($item['url'] ?? null))
+            ->values()
+            ->map(function (array $item, int $index) {
+                $url = trim((string) $item['url']);
+                $lower = strtolower($url);
+                $platform = str_contains($lower, 'youtube.com') || str_contains($lower, 'youtu.be')
+                    ? 'youtube'
+                    : (str_contains($lower, 'tiktok.com') ? 'tiktok' : 'facebook');
+
+                $embedUrl = null;
+                if ($platform === 'facebook') {
+                    $embedUrl = 'https://www.facebook.com/plugins/video.php?href=' . urlencode($url) . '&show_text=false&width=360';
+                } elseif ($platform === 'youtube' && preg_match('~(?:youtube\.com/(?:watch\?v=|shorts/|embed/)|youtu\.be/)([A-Za-z0-9_-]{6,})~', $url, $m)) {
+                    $embedUrl = 'https://www.youtube.com/embed/' . $m[1];
+                }
+
+                return [
+                    'id' => 'reel-' . ($index + 1),
+                    'platform' => $platform,
+                    'url' => $url,
+                    'embed_url' => $embedUrl,
+                    'tag_bn' => trim((string) ($item['tag_bn'] ?? '')) ?: 'বিজনেস ফিচার',
+                    'tag_en' => trim((string) ($item['tag_en'] ?? '')) ?: 'BUSINESS FEATURE',
+                    'title_bn' => trim((string) ($item['title_bn'] ?? '')) ?: ('বিজনেস প্রমোশন ফিচার — পর্ব ' . ($index + 1)),
+                    'title_en' => trim((string) ($item['title_en'] ?? '')) ?: ('Business Promotion Feature — Episode ' . ($index + 1)),
+                    'thumbnail_url' => filled($item['thumbnail_url'] ?? null) ? trim((string) $item['thumbnail_url']) : null,
+                ];
+            });
     }
 
     /**

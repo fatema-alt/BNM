@@ -21,38 +21,7 @@ class BusinessPromoController extends Controller
     {
         $locale = $request->is('en', 'en/*') ? 'en' : 'bn';
 
-        $defaultReels = collect([
-            [
-                'id' => '1510115857884716',
-                'platform' => 'facebook',
-                'url' => 'https://www.facebook.com/reel/1510115857884716',
-                'embed_url' => 'https://www.facebook.com/plugins/video.php?href=' . urlencode('https://www.facebook.com/reel/1510115857884716') . '&show_text=false&width=360',
-                'title_bn' => 'বিজনেস প্রমোশন ফিচার — পর্ব ১',
-                'title_en' => 'Business Promotion Feature — Episode 1',
-                'tag_bn' => 'লোকাল বিজনেস স্পটলাইট',
-                'tag_en' => 'Local Business Spotlight',
-            ],
-            [
-                'id' => '2461527587586979',
-                'platform' => 'facebook',
-                'url' => 'https://www.facebook.com/reel/2461527587586979',
-                'embed_url' => 'https://www.facebook.com/plugins/video.php?href=' . urlencode('https://www.facebook.com/reel/2461527587586979') . '&show_text=false&width=360',
-                'title_bn' => 'বিজনেস প্রমোশন ফিচার — পর্ব ২',
-                'title_en' => 'Business Promotion Feature — Episode 2',
-                'tag_bn' => 'ব্র্যান্ড স্টোরি রিলস',
-                'tag_en' => 'Brand Story Reel',
-            ],
-            [
-                'id' => '1539962211382386',
-                'platform' => 'facebook',
-                'url' => 'https://www.facebook.com/reel/1539962211382386',
-                'embed_url' => 'https://www.facebook.com/plugins/video.php?href=' . urlencode('https://www.facebook.com/reel/1539962211382386') . '&show_text=false&width=360',
-                'title_bn' => 'বিজনেস প্রমোশন ফিচার — পর্ব ৩',
-                'title_en' => 'Business Promotion Feature — Episode 3',
-                'tag_bn' => 'কাস্টমার রিচ ক্যাম্পেইন',
-                'tag_en' => 'Customer Reach Campaign',
-            ],
-        ]);
+        $defaultReels = PromoLandingConfig::showcaseReels();
 
         if (Schema::hasTable('video_reels')) {
             $cmsReels = VideoReel::query()
@@ -78,7 +47,7 @@ class BusinessPromoController extends Controller
 
             $existingUrls = $defaultReels->pluck('url')->all();
             $extraReels = $cmsReels->reject(fn (array $item) => in_array($item['url'], $existingUrls, true));
-            $showcaseReels = $defaultReels->concat($extraReels)->take(6);
+            $showcaseReels = $defaultReels->concat($extraReels)->take(9);
         } else {
             $showcaseReels = $defaultReels;
         }

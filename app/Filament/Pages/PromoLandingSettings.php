@@ -59,6 +59,7 @@ class PromoLandingSettings extends Page implements HasForms
                 'show_steps' => (bool) ($page['show_steps'] ?? true),
                 'show_faq' => (bool) ($page['show_faq'] ?? true),
             ],
+            'showcase_reels' => array_values($page['showcase_reels'] ?? PromoLandingConfig::defaultPage()['showcase_reels']),
             'bn' => $page['bn'] ?? PromoLandingConfig::defaultPage()['bn'],
             'en' => $page['en'] ?? PromoLandingConfig::defaultPage()['en'],
         ]);
@@ -118,6 +119,44 @@ class PromoLandingSettings extends Page implements HasForms
                                 Forms\Components\TagsInput::make('calendar.blocked_dates')
                                     ->label('Blocked Dates / Holidays (YYYY-MM-DD)')
                                     ->placeholder('e.g. 2026-12-25'),
+                            ]),
+
+                        Forms\Components\Tabs\Tab::make('Showcase Reels')
+                            ->icon('heroicon-o-film')
+                            ->schema([
+                                Forms\Components\Repeater::make('showcase_reels')
+                                    ->label('Facebook Reels & Demo Videos')
+                                    ->helperText('Add, reorder, or remove Facebook Reel / YouTube links shown in the dark Showcase section on /promote and /en/promote.')
+                                    ->addActionLabel('Add Facebook Reel')
+                                    ->reorderable()
+                                    ->collapsible()
+                                    ->columns(2)
+                                    ->schema([
+                                        Forms\Components\TextInput::make('url')
+                                            ->label('Facebook Reel / Video URL')
+                                            ->placeholder('https://www.facebook.com/reel/1510115857884716')
+                                            ->url()
+                                            ->required()
+                                            ->columnSpanFull(),
+                                        Forms\Components\TextInput::make('title_bn')
+                                            ->label('Title (Bangla)')
+                                            ->placeholder('বিজনেস প্রমোশন ফিচার — পর্ব ১')
+                                            ->required(),
+                                        Forms\Components\TextInput::make('title_en')
+                                            ->label('Title (English)')
+                                            ->placeholder('Business Promotion Feature — Episode 1')
+                                            ->required(),
+                                        Forms\Components\TextInput::make('tag_bn')
+                                            ->label('Tag Badge (Bangla)')
+                                            ->placeholder('লোকাল বিজনেস স্পটলাইট'),
+                                        Forms\Components\TextInput::make('tag_en')
+                                            ->label('Tag Badge (English)')
+                                            ->placeholder('LOCAL BUSINESS'),
+                                        Forms\Components\TextInput::make('thumbnail_url')
+                                            ->label('Custom Thumbnail URL (optional)')
+                                            ->url()
+                                            ->columnSpanFull(),
+                                    ]),
                             ]),
 
                         Forms\Components\Tabs\Tab::make('Section Visibility')
@@ -248,6 +287,7 @@ class PromoLandingSettings extends Page implements HasForms
             'show_showcase' => (bool) ($visibility['show_showcase'] ?? true),
             'show_steps' => (bool) ($visibility['show_steps'] ?? true),
             'show_faq' => (bool) ($visibility['show_faq'] ?? true),
+            'showcase_reels' => array_values($state['showcase_reels'] ?? PromoLandingConfig::defaultPage()['showcase_reels']),
             'bn' => $state['bn'] ?? PromoLandingConfig::defaultPage()['bn'],
             'en' => $state['en'] ?? PromoLandingConfig::defaultPage()['en'],
         ];
