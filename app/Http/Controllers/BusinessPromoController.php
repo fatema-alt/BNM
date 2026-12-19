@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Filament\Resources\BusinessPromoLeadResource;
 use App\Models\BusinessPromoLead;
 use App\Models\Category;
+use App\Models\User;
 use App\Models\VideoReel;
 use App\Support\PromoLandingConfig;
 use Carbon\Carbon;
+use Filament\Notifications\Actions\Action;
+use Filament\Notifications\Notification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -189,6 +193,32 @@ class BusinessPromoController extends Controller
         $formattedSlot = ($lead->booked_date && $lead->booked_time)
             ? Carbon::parse($lead->booked_date)->format('d M Y') . ' — ' . PromoLandingConfig::formatTimeSlot($lead->booked_time, $locale)
             : null;
+
+        $adminSlotLabel = ($lead->booked_date && $lead->booked_time)
+            ? Carbon::parse($lead->booked_date)->format('d M Y') . ' at ' . PromoLandingConfig::formatTimeSlot($lead->booked_time, 'en')
+            : 'No slot selected';
+
+        try {
+            $admins = User::query()
+                ->whereIn('role', ['super_admin', 'chief_editor', 'admin'])
+                ->get();
+
+            if ($admins->isNotEmpty()) {
+                Notification::make()
+                    ->title('New Business Promo Lead: ' . $lead->business_name)
+                    ->body("{$lead->owner_name} ({$lead->phone}) · {$lead->district_city} · Slot: {$adminSlotLabel}")
+                    ->info()
+                    ->actions([
+                        Action::make('view')
+                            ->label('View Leads')
+                            ->url(BusinessPromoLeadResource::getUrl('index'))
+                            ->markAsRead(),
+                    ])
+                    ->sendToDatabase($admins);
+            }
+        } catch (\Throwable) {
+            // Notification errors must not block lead registration.
+        }
 
         return redirect()
             ->to($redirectTarget)

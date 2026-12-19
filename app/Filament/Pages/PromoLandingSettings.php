@@ -49,7 +49,7 @@ class PromoLandingSettings extends Page implements HasForms
                 'active_days' => array_map('strval', $cal['active_days'] ?? [6, 0, 1, 2, 3, 4]),
                 'time_slots' => array_values($cal['time_slots'] ?? ['09:00', '11:00', '13:00', '15:00', '17:00']),
                 'booking_window_days' => (int) ($cal['booking_window_days'] ?? 30),
-                'min_lead_days' => (int) ($cal['min_lead_days'] ?? 0),
+                'min_lead_days' => max(1, (int) ($cal['min_lead_days'] ?? 1)),
                 'max_bookings_per_slot' => (int) ($cal['max_bookings_per_slot'] ?? 1),
                 'blocked_dates' => array_values($cal['blocked_dates'] ?? []),
             ],
@@ -105,9 +105,9 @@ class PromoLandingSettings extends Page implements HasForms
                                         ->maxValue(90)
                                         ->required(),
                                     Forms\Components\TextInput::make('calendar.min_lead_days')
-                                        ->label('Minimum Lead Days (0 = Today)')
+                                        ->label('Minimum Lead Days (1 = Tomorrow, no same-day booking)')
                                         ->numeric()
-                                        ->minValue(0)
+                                        ->minValue(1)
                                         ->maxValue(14)
                                         ->required(),
                                     Forms\Components\TextInput::make('calendar.max_bookings_per_slot')

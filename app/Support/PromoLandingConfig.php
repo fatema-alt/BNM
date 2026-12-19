@@ -21,7 +21,7 @@ class PromoLandingConfig
             'active_days' => [6, 0, 1, 2, 3, 4],
             'time_slots' => ['09:00', '11:00', '13:00', '15:00', '17:00'],
             'booking_window_days' => 30,
-            'min_lead_days' => 0,
+            'min_lead_days' => 1,
             'max_bookings_per_slot' => 1,
             'blocked_dates' => [],
         ];
@@ -240,9 +240,10 @@ class PromoLandingConfig
     public static function availability(?Carbon $from = null): array
     {
         $cal = self::calendar();
-        $tz = config('app.timezone', 'Asia/Dhaka') ?: 'Asia/Dhaka';
+        $tz = 'Asia/Dhaka';
         $now = ($from ? $from->copy() : Carbon::now($tz))->timezone($tz);
-        $startDate = $now->copy()->startOfDay()->addDays(max(0, (int) $cal['min_lead_days']));
+        $leadDays = max(1, (int) ($cal['min_lead_days'] ?? 1));
+        $startDate = $now->copy()->startOfDay()->addDays($leadDays);
         $windowDays = max(1, min(90, (int) $cal['booking_window_days']));
         $endDate = $startDate->copy()->addDays($windowDays - 1);
 

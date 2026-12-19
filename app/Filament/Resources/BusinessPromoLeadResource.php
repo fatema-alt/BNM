@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\BusinessPromoLeadResource\Pages;
 use App\Models\BusinessPromoLead;
 use App\Support\PermissionMatrix;
+use App\Support\PromoLandingConfig;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -87,8 +88,11 @@ class BusinessPromoLeadResource extends Resource
                         ->required(),
                     Forms\Components\DatePicker::make('booked_date')
                         ->label('Booked Date'),
-                    Forms\Components\TextInput::make('booked_time')
-                        ->label('Booked Time (HH:MM)'),
+                    Forms\Components\Select::make('booked_time')
+                        ->label('Booked Time')
+                        ->options(fn (): array => collect(PromoLandingConfig::calendar()['time_slots'] ?? [])
+                            ->mapWithKeys(fn (string $slot): array => [$slot => PromoLandingConfig::formatTimeSlot($slot, 'en')])
+                            ->all()),
                     Forms\Components\DateTimePicker::make('contacted_at'),
                     Forms\Components\Textarea::make('admin_notes')->rows(2)->columnSpanFull(),
                     Forms\Components\TextInput::make('utm_source')->disabled(),
@@ -130,7 +134,8 @@ class BusinessPromoLeadResource extends Resource
                 Tables\Columns\TextColumn::make('booked_time')
                     ->label('Slot')
                     ->badge()
-                    ->color('gray'),
+                    ->color('gray')
+                    ->formatStateUsing(fn (?string $state): ?string => $state ? PromoLandingConfig::formatTimeSlot($state, 'en') : null),
                 Tables\Columns\TextColumn::make('status')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
@@ -146,7 +151,7 @@ class BusinessPromoLeadResource extends Resource
                     ->label('Campaign')
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('created_at')
-                    ->dateTime('d M Y, H:i')
+                    ->dateTime('d M Y, g:i A', 'Asia/Dhaka')
                     ->sortable(),
             ])
             ->filters([
