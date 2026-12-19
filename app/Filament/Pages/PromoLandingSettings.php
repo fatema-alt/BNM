@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\AiNewsSetting;
+use App\Services\Portal\VideoMetadataFetcher;
 use App\Support\PermissionMatrix;
 use App\Support\PromoLandingConfig;
 use Filament\Forms;
@@ -137,6 +138,19 @@ class PromoLandingSettings extends Page implements HasForms
                                             ->placeholder('https://www.facebook.com/reel/1510115857884716')
                                             ->url()
                                             ->required()
+                                            ->live(onBlur: true)
+                                            ->afterStateUpdated(function (?string $state, Forms\Set $set, Forms\Get $get) {
+                                                if (blank($state)) {
+                                                    return;
+                                                }
+                                                $meta = app(VideoMetadataFetcher::class)->fetch($state);
+                                                if (filled($meta['thumbnail_url']) && blank($get('thumbnail_url'))) {
+                                                    $set('thumbnail_url', $meta['thumbnail_url']);
+                                                }
+                                                if (filled($meta['title']) && blank($get('title_en'))) {
+                                                    $set('title_en', $meta['title']);
+                                                }
+                                            })
                                             ->columnSpanFull(),
                                         Forms\Components\TextInput::make('title_bn')
                                             ->label('Title (Bangla)')

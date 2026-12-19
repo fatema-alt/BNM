@@ -48,7 +48,7 @@
         background: rgba(16, 185, 129, 0.08);
     }
     .bnm-work-thumb {
-        aspect-ratio: 16 / 10;
+        aspect-ratio: 4 / 5;
         position: relative;
         overflow: hidden;
         background: linear-gradient(135deg, #213d2e, #101713 70%);
@@ -309,18 +309,25 @@
                             <div class="bnm-work-thumb grid place-items-center">
                                 @if (!empty($reel['thumbnail_url']))
                                     <img src="{{ $reel['thumbnail_url'] }}" alt="{{ $reelTitle }}"
-                                         class="absolute inset-0 h-full w-full object-cover opacity-40" loading="lazy">
+                                         class="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy">
+                                @elseif (!empty($reel['embed_url']))
+                                    <iframe src="{{ $reel['embed_url'] }}"
+                                            class="pointer-events-none absolute inset-0 h-full w-full border-0"
+                                            loading="lazy"
+                                            tabindex="-1"
+                                            aria-hidden="true"></iframe>
                                 @endif
-                                <span class="absolute left-[13px] top-[13px] z-10 rounded-[6px] border border-white/15 bg-white/10 px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-[#e6f5eb]">
+                                <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111a16]/70 via-transparent to-[#111a16]/40"></div>
+                                <span class="absolute left-[13px] top-[13px] z-10 rounded-[6px] border border-white/20 bg-[#111a16]/75 px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-[#e6f5eb] backdrop-blur-sm">
                                     {{ $reelTag }}
                                 </span>
-                                <span class="absolute right-[13px] top-[14px] z-10 text-[10px] tabular-nums text-[#a8b9af]">
+                                <span class="absolute right-[13px] top-[14px] z-10 rounded bg-[#111a16]/70 px-1.5 py-0.5 text-[10px] tabular-nums text-[#d3e2d9]">
                                     0{{ $index + 1 }}
                                 </span>
 
                                 <button type="button"
                                         @click="modalTitle = @js($reelTitle); modalEmbedUrl = @js($reel['embed_url'] ?? ''); modalExternalUrl = @js($reel['url']); modalOpen = true; if (typeof fbq === 'function') { fbq('track', 'ViewContent', { content_name: @js($reelTitle), content_category: 'Business Promo Reel' }); }"
-                                        class="relative z-10 grid h-[54px] w-[54px] cursor-pointer place-items-center rounded-full bg-white pl-1 text-[19px] text-[#087447] shadow-[0_8px_25px_rgba(0,0,0,0.2)] transition-transform hover:scale-105"
+                                        class="relative z-10 grid h-[54px] w-[54px] cursor-pointer place-items-center rounded-full bg-white/95 pl-1 text-[19px] text-[#087447] shadow-[0_8px_25px_rgba(0,0,0,0.35)] transition-transform hover:scale-105"
                                         aria-label="Play {{ $reelTitle }}">
                                     ▶
                                 </button>
@@ -718,20 +725,20 @@
         </div>
     </section>
 
-    {{-- Video Preview Modal (plays real Facebook Reel embed) --}}
+    {{-- Video Preview Modal (fits cleanly within viewport) --}}
     <div x-show="modalOpen" x-cloak
          @keydown.escape.window="modalOpen = false; modalEmbedUrl = ''"
          @click.self="modalOpen = false; modalEmbedUrl = ''"
-         class="fixed inset-0 z-50 grid place-items-center bg-[#050f0a]/80 p-5"
+         class="fixed inset-0 z-50 grid place-items-center bg-[#050f0a]/80 p-4"
          role="dialog" aria-modal="true">
-        <div class="w-full max-w-[420px] rounded-[17px] bg-white p-5 text-center text-[#17231d] dark:bg-slate-900 dark:text-white">
-            <div class="flex items-center justify-between gap-2 pb-3">
-                <h3 class="text-sm font-bold" x-text="modalTitle"></h3>
+        <div class="flex max-h-[92vh] w-full max-w-[360px] flex-col rounded-[17px] bg-white p-4 text-center text-[#17231d] shadow-2xl dark:bg-slate-900 dark:text-white">
+            <div class="flex shrink-0 items-center justify-between gap-2 pb-2.5">
+                <h3 class="truncate text-sm font-bold" x-text="modalTitle"></h3>
                 <button type="button" @click="modalOpen = false; modalEmbedUrl = ''"
-                        class="grid h-[30px] w-[30px] place-items-center rounded-lg bg-[#f0f4f1] text-xs font-bold text-[#17231d] dark:bg-slate-800 dark:text-white"
+                        class="grid h-[28px] w-[28px] shrink-0 place-items-center rounded-lg bg-[#f0f4f1] text-xs font-bold text-[#17231d] dark:bg-slate-800 dark:text-white"
                         aria-label="Close preview">✕</button>
             </div>
-            <div class="aspect-[9/14] w-full overflow-hidden rounded-xl bg-[#101713]">
+            <div class="mx-auto aspect-[9/16] h-[min(64vh,520px)] max-w-full overflow-hidden rounded-xl bg-[#101713]">
                 <template x-if="modalOpen && modalEmbedUrl">
                     <iframe :src="modalEmbedUrl"
                             class="h-full w-full border-0"
@@ -739,7 +746,7 @@
                             allowfullscreen></iframe>
                 </template>
             </div>
-            <div class="mt-4 flex items-center justify-center gap-3">
+            <div class="mt-3 flex shrink-0 items-center justify-center gap-2.5">
                 <a :href="modalExternalUrl" target="_blank" rel="noopener"
                    class="rounded-[10px] bg-[#087447] px-4 py-2 text-xs font-bold text-white hover:bg-[#075b39]">
                     {{ $isBn ? 'ফেসবুকে দেখুন ↗' : 'Open on Facebook ↗' }}
