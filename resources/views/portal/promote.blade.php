@@ -310,32 +310,38 @@
                                 @if (!empty($reel['thumbnail_url']))
                                     <img src="{{ $reel['thumbnail_url'] }}" alt="{{ $reelTitle }}"
                                          class="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy">
+                                    <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111a16]/70 via-transparent to-[#111a16]/40"></div>
+                                    <span class="absolute left-[13px] top-[13px] z-10 rounded-[6px] border border-white/20 bg-[#111a16]/75 px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-[#e6f5eb] backdrop-blur-sm">
+                                        {{ $reelTag }}
+                                    </span>
+                                    <span class="absolute right-[13px] top-[14px] z-10 rounded bg-[#111a16]/70 px-1.5 py-0.5 text-[10px] tabular-nums text-[#d3e2d9]">
+                                        0{{ $index + 1 }}
+                                    </span>
+                                    <button type="button"
+                                            @click="modalTitle = @js($reelTitle); modalEmbedUrl = @js($reel['embed_url'] ?? ''); modalExternalUrl = @js($reel['url']); modalOpen = true; if (typeof fbq === 'function') { fbq('track', 'ViewContent', { content_name: @js($reelTitle), content_category: 'Business Promo Reel' }); }"
+                                            class="relative z-10 grid h-[54px] w-[54px] cursor-pointer place-items-center rounded-full bg-white/95 pl-1 text-[19px] text-[#087447] shadow-[0_8px_25px_rgba(0,0,0,0.35)] transition-transform hover:scale-105"
+                                            aria-label="Play {{ $reelTitle }}">
+                                        ▶
+                                    </button>
                                 @elseif (!empty($reel['embed_url']))
                                     <iframe src="{{ $reel['embed_url'] }}"
                                             class="pointer-events-none absolute inset-0 h-full w-full border-0"
                                             loading="lazy"
                                             tabindex="-1"
                                             aria-hidden="true"></iframe>
+                                    <button type="button"
+                                            @click="modalTitle = @js($reelTitle); modalEmbedUrl = @js($reel['embed_url'] ?? ''); modalExternalUrl = @js($reel['url']); modalOpen = true; if (typeof fbq === 'function') { fbq('track', 'ViewContent', { content_name: @js($reelTitle), content_category: 'Business Promo Reel' }); }"
+                                            class="absolute inset-0 z-10 cursor-pointer bg-transparent"
+                                            aria-label="Play {{ $reelTitle }}"></button>
                                 @endif
-                                <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111a16]/70 via-transparent to-[#111a16]/40"></div>
-                                <span class="absolute left-[13px] top-[13px] z-10 rounded-[6px] border border-white/20 bg-[#111a16]/75 px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-[#e6f5eb] backdrop-blur-sm">
-                                    {{ $reelTag }}
-                                </span>
-                                <span class="absolute right-[13px] top-[14px] z-10 rounded bg-[#111a16]/70 px-1.5 py-0.5 text-[10px] tabular-nums text-[#d3e2d9]">
-                                    0{{ $index + 1 }}
-                                </span>
-
-                                <button type="button"
-                                        @click="modalTitle = @js($reelTitle); modalEmbedUrl = @js($reel['embed_url'] ?? ''); modalExternalUrl = @js($reel['url']); modalOpen = true; if (typeof fbq === 'function') { fbq('track', 'ViewContent', { content_name: @js($reelTitle), content_category: 'Business Promo Reel' }); }"
-                                        class="relative z-10 grid h-[54px] w-[54px] cursor-pointer place-items-center rounded-full bg-white/95 pl-1 text-[19px] text-[#087447] shadow-[0_8px_25px_rgba(0,0,0,0.35)] transition-transform hover:scale-105"
-                                        aria-label="Play {{ $reelTitle }}">
-                                    ▶
-                                </button>
                             </div>
 
                             <div class="p-[15px]">
-                                <small class="text-[10px] text-[#a9b7af]">Bangladesh News Media</small>
-                                <h3 class="mt-1 mb-3 text-[14px] font-bold text-white">{{ $reelTitle }}</h3>
+                                <div class="flex items-center justify-between gap-2">
+                                    <small class="text-[10px] text-[#a9b7af]">Bangladesh News Media</small>
+                                    <span class="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[#8ce0ad]">{{ $reelTag }}</span>
+                                </div>
+                                <h3 class="mt-1.5 mb-3 text-[14px] font-bold text-white">{{ $reelTitle }}</h3>
                                 <div class="flex items-center justify-between border-t border-[#2b3831] pt-2.5 text-[10px] text-[#a9b7af]">
                                     <span class="capitalize">{{ $reel['platform'] }} Reel</span>
                                     <a href="{{ $reel['url'] }}" target="_blank" rel="noopener" class="font-bold text-[#8ce0ad] hover:underline">
