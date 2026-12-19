@@ -65,7 +65,10 @@
                     @endphp
                     <article class="group">
                         <a href="{{ $heroLead->localizedUrl() }}" class="block overflow-hidden rounded-lg bg-[#cfe3d8]">
-                            <img src="{{ $heroLead->imageUrl('large') }}" alt="{{ $heroLead->image_alt ?: $heroLead->mediaItem?->alt_text ?: $heroLead->title }}"
+                            <img src="{{ $heroLead->imageUrl('large') }}"
+                                 @if ($heroSrcset = $heroLead->imageSrcset()) srcset="{{ $heroSrcset }}" sizes="(max-width: 1024px) 100vw, 800px" @endif
+                                 width="1200" height="675" fetchpriority="high" decoding="async"
+                                 alt="{{ $heroLead->image_alt ?: $heroLead->mediaItem?->alt_text ?: $heroLead->title }}"
                                  class="aspect-video w-full object-cover transition duration-300 group-hover:scale-[1.02]">
                         </a>
                         <div class="mt-1.5 flex items-center justify-between gap-2 text-xs text-[#5b6670] dark:text-slate-400">
@@ -292,6 +295,7 @@
                         <form action="{{ route('polls.vote', $activePoll) }}" method="POST" class="space-y-2">
                             @csrf
                             <input type="hidden" name="locale" value="{{ $locale }}">
+                            <input type="text" name="website_hp" value="" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
                             @foreach ($activePoll->options as $opt)
                                 @php $pct = (int) round(($opt->votes_count / $totalVotes) * 100); @endphp
                                 <label class="block cursor-pointer rounded-lg border border-[#e3e8e5] p-2.5 text-sm hover:border-[#0a6b3d] dark:border-slate-700">
@@ -334,6 +338,7 @@
                         <form action="{{ route('newsletter.subscribe') }}" method="POST" class="flex flex-wrap gap-2.5">
                             @csrf
                             <input type="hidden" name="locale" value="{{ $locale }}">
+                            <input type="text" name="website_hp" value="" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
                             <label class="sr-only" for="newsletter-email">Email</label>
                             <input id="newsletter-email" type="email" name="email" required
                                    placeholder="{{ $locale === 'bn' ? 'আপনার ইমেইল' : 'Your email address' }}"

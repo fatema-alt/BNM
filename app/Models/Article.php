@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Portal\PortalCacheService;
 use App\Support\AuditLogger;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -83,6 +84,8 @@ class Article extends Model
         });
 
         static::saved(function (Article $article) {
+            PortalCacheService::invalidateArticleCaches($article);
+
             $shouldDistribute = $article->status === 'published'
                 && ($article->wasRecentlyCreated || $article->wasChanged('status'));
 
@@ -93,6 +96,14 @@ class Article extends Model
             if (AiNewsSetting::getValue('onesignal_enabled', '0') === '1' || AiNewsSetting::getValue('fb_auto_share_enabled', '0') === '1') {
                 \App\Jobs\DistributePublishedArticleJob::dispatch($article->id);
             }
+        });
+
+        static::deleted(function (Article $article) {
+            PortalCacheService::invalidateArticleCaches($article);
+        });
+
+        static::restored(function (Article $article) {
+            PortalCacheService::invalidateArticleCaches($article);
         });
 
         static::updating(function (Article $article) {
@@ -240,6 +251,11 @@ class Article extends Model
         }
 
         return url('/media/' . ltrim($this->featured_image, '/'));
+    }
+
+    public function imageSrcset(): ?string
+    {
+        return $this->mediaItem?->srcset();
     }
 
     public function photoCreditLine(string $locale = 'bn'): string

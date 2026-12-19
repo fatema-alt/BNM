@@ -4,11 +4,13 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\TopicResource\Pages;
 use App\Models\Topic;
+use App\Support\PermissionMatrix;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 class TopicResource extends Resource
@@ -22,6 +24,36 @@ class TopicResource extends Resource
     protected static ?string $navigationLabel = 'Topics & Series';
 
     protected static ?int $navigationSort = 9;
+
+    public static function canViewAny(): bool
+    {
+        return PermissionMatrix::userCan('edit_all_articles') || PermissionMatrix::userCan('publish_article');
+    }
+
+    public static function canView(Model $record): bool
+    {
+        return static::canViewAny();
+    }
+
+    public static function canCreate(): bool
+    {
+        return static::canViewAny();
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return static::canViewAny();
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return PermissionMatrix::userCan('delete_article');
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return PermissionMatrix::userCan('delete_article');
+    }
 
     public static function form(Form $form): Form
     {

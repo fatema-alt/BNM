@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Portal\PortalCacheService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -25,6 +26,12 @@ class Category extends Model
             'show_in_nav' => 'boolean',
             'is_active' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => PortalCacheService::invalidateTaxonomyCaches());
+        static::deleted(fn () => PortalCacheService::invalidateTaxonomyCaches());
     }
 
     public function parent(): BelongsTo

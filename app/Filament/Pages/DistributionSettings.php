@@ -18,6 +18,11 @@ class DistributionSettings extends Page
 
     protected static string $view = 'filament.pages.distribution-settings';
 
+    public static function canAccess(): bool
+    {
+        return auth()->user()?->role === 'super_admin';
+    }
+
     public bool $onesignalEnabled = false;
 
     public bool $onesignalBreakingOnly = true;
@@ -43,6 +48,7 @@ class DistributionSettings extends Page
 
     public function save(): void
     {
+        abort_unless(static::canAccess(), 403);
         AiNewsSetting::setValue('onesignal_enabled', $this->onesignalEnabled ? '1' : '0');
         AiNewsSetting::setValue('onesignal_breaking_only', $this->onesignalBreakingOnly ? '1' : '0');
         AiNewsSetting::setValue('onesignal_app_id', trim($this->onesignalAppId) ?: null);

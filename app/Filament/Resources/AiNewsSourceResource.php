@@ -51,7 +51,11 @@ class AiNewsSourceResource extends Resource
                     Forms\Components\TextInput::make('website_url')->url()->required()->rules([new SafeExternalUrl()]),
                     Forms\Components\TextInput::make('feed_url')->url()->rules([new SafeExternalUrl()]),
                     Forms\Components\TextInput::make('api_endpoint')->url()->rules([new SafeExternalUrl()]),
-                    Forms\Components\TextInput::make('api_key')->password()->revealable()->dehydrated(fn ($state) => filled($state)),
+                    Forms\Components\TextInput::make('api_key')
+                        ->password()
+                        ->formatStateUsing(fn () => null)
+                        ->placeholder('Leave blank to keep existing key')
+                        ->dehydrated(fn ($state) => filled($state)),
                 ]),
 
             Forms\Components\Section::make('Content Rights & Verification')

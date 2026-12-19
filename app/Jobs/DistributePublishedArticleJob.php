@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\Article;
 use App\Services\Distribution\FacebookAutoShareService;
 use App\Services\Distribution\OneSignalService;
+use App\Services\Portal\SocialPostCreatorService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -23,8 +24,11 @@ class DistributePublishedArticleJob implements ShouldQueue
         public readonly int $articleId
     ) {}
 
-    public function handle(OneSignalService $oneSignal, FacebookAutoShareService $facebook): void
-    {
+    public function handle(
+        OneSignalService $oneSignal,
+        FacebookAutoShareService $facebook,
+        SocialPostCreatorService $socialCreator,
+    ): void {
         $article = Article::with('category')->published()->find($this->articleId);
         if (! $article) {
             return;
@@ -32,5 +36,6 @@ class DistributePublishedArticleJob implements ShouldQueue
 
         $oneSignal->sendArticleNotification($article);
         $facebook->shareArticle($article);
+        $socialCreator->createForArticle($article, 'facebook');
     }
 }

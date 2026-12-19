@@ -42,6 +42,18 @@
     @if ($plausibleDomain = \App\Models\AiNewsSetting::getValue('plausible_domain'))
         <script defer data-domain="{{ $plausibleDomain }}" src="https://plausible.io/js/script.js"></script>
     @endif
+    @if ($metaPixelId = \App\Models\AiNewsSetting::getValue('meta_pixel_id'))
+        <script>
+            !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+            n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+            n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+            t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+            document,'script','https://connect.facebook.net/en_US/fbevents.js');
+            fbq('init', @js($metaPixelId));
+            fbq('track', 'PageView');
+        </script>
+        <noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id={{ urlencode($metaPixelId) }}&ev=PageView&noscript=1" alt=""/></noscript>
+    @endif
     @if (\App\Models\AiNewsSetting::getValue('onesignal_enabled', '0') === '1' && ($oneSignalAppId = \App\Models\AiNewsSetting::getValue('onesignal_app_id')))
         <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
         <script>
@@ -236,6 +248,7 @@
                         <a href="{{ $locale === 'en' ? route('en.pages.about') : route('bn.pages.about') }}" class="hover:text-white">{{ $locale === 'bn' ? 'আমাদের সম্পর্কে' : 'About Us' }}</a>
                         <a href="{{ $locale === 'en' ? route('en.pages.contact') : route('bn.pages.contact') }}" class="hover:text-white">{{ $locale === 'bn' ? 'যোগাযোগ' : 'Contact Us' }}</a>
                         <a href="{{ $locale === 'en' ? route('en.pages.advertise') : route('bn.pages.advertise') }}" class="hover:text-white">{{ $locale === 'bn' ? 'বিজ্ঞাপন' : 'Advertise' }}</a>
+                        <a href="{{ $locale === 'en' ? route('en.promote') : route('bn.promote') }}" class="hover:text-white">{{ $locale === 'bn' ? 'ফ্রি বিজনেস প্রমোশন' : 'Free Business Promo' }}</a>
                         <a href="{{ $locale === 'en' ? route('en.pages.editorial') : route('bn.pages.editorial') }}" class="hover:text-white">{{ $locale === 'bn' ? 'সম্পাদকীয় নীতিমালা' : 'Editorial Policy' }}</a>
                         <a href="{{ $locale === 'en' ? route('en.pages.corrections') : route('bn.pages.corrections') }}" class="hover:text-white">{{ $locale === 'bn' ? 'সংশোধনী নীতি' : 'Corrections Policy' }}</a>
                         <a href="{{ $locale === 'en' ? route('en.pages.privacy') : route('bn.pages.privacy') }}" class="hover:text-white">{{ $locale === 'bn' ? 'গোপনীয়তা নীতি' : 'Privacy Policy' }}</a>

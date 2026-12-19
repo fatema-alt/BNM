@@ -150,7 +150,10 @@
                     @else
                         <figure>
                             <div class="aspect-video overflow-hidden rounded bg-gray-100">
-                                <img src="{{ $article->imageUrl('large') }}" alt="{{ $article->image_alt ?: $article->mediaItem?->alt_text ?: $article->title }}" class="h-full w-full object-cover">
+                                <img src="{{ $article->imageUrl('large') }}"
+                                     @if ($artSrcset = $article->imageSrcset()) srcset="{{ $artSrcset }}" sizes="(max-width: 1024px) 100vw, 800px" @endif
+                                     width="1200" height="675" fetchpriority="high" decoding="async"
+                                     alt="{{ $article->image_alt ?: $article->mediaItem?->alt_text ?: $article->title }}" class="h-full w-full object-cover">
                             </div>
                             <figcaption class="mt-2 flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-2 text-xs text-gray-500 dark:border-slate-800 dark:text-slate-400">
                                 <span>{{ $article->featured_image_caption ?: $article->mediaItem?->caption }}</span>
@@ -252,6 +255,7 @@
                             @csrf
                             <input type="hidden" name="article_id" value="{{ $article->id }}">
                             <input type="hidden" name="locale" value="{{ $locale }}">
+                            <input type="text" name="website_hp" value="" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
                             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 <input type="text" name="author_name" required placeholder="{{ $locale === 'bn' ? 'আপনার নাম *' : 'Your name *' }}"
                                        class="rounded border border-gray-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800">

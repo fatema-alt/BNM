@@ -18,9 +18,11 @@ use App\Models\PollVote;
 use App\Models\Tag;
 use App\Models\Topic;
 use App\Models\VideoReel;
+use App\Services\Portal\PortalCacheService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -28,160 +30,183 @@ use Illuminate\View\View;
 
 class PortalController extends Controller
 {
+    /** @var array<int, string> */
+    private const CARD_COLUMNS = [
+        'id',
+        'short_code',
+        'translation_group_id',
+        'locale',
+        'category_id',
+        'author_id',
+        'media_item_id',
+        'kicker',
+        'title',
+        'subtitle',
+        'excerpt',
+        'featured_image',
+        'featured_image_caption',
+        'image_alt',
+        'photo_credit_type',
+        'article_type',
+        'video_url',
+        'dateline',
+        'status',
+        'is_breaking',
+        'is_featured',
+        'published_at',
+        'views_count',
+    ];
+
     public function home(Request $request): View
     {
         $locale = $this->resolveLocale($request);
 
-        $slots = HomepageSlot::with(['article.category', 'article.author'])
-            ->active()
-            ->where('locale', $locale)
-            ->orderBy('position')
-            ->get()
-            ->filter(fn (HomepageSlot $slot) => $slot->article && $slot->article->status === 'published')
-            ->groupBy('slot_group');
+        $data = Cache::remember("portal:home:{$locale}", 180, function () use ($locale): array {
+            $slots = HomepageSlot::with(['article.category', 'article.author', 'article.mediaItem'])
+                ->active()
+                ->where('locale', $locale)
+                ->orderBy('position')
+                ->get()
+                ->filter(fn (HomepageSlot $slot) => $slot->article && $slot->article->status === 'published')
+                ->groupBy('slot_group');
 
-        $latestPool = Article::with(['category', 'author'])
-            ->published()
-            ->forLocale($locale)
-            ->latest('published_at')
-            ->limit(24)
-            ->get();
+            $latestPool = Article::with(['category', 'author', 'mediaItem'])
+                ->published()
+                ->forLocale($locale)
+                ->latest('published_at')
+                ->limit(24)
+                ->get();
 
-        $usedIds = collect();
+            $usedIds = collect();
 
-        $heroLead = $slots->get('hero_lead')?->first()?->article
-            ?? $latestPool->first();
-        if ($heroLead) {
-            $usedIds->push($heroLead->id);
-        }
+            $heroLead = $slots->get('hero_lead')?->first()?->article
+                ?? $latestPool->first();
+            if ($heroLead) {
+                $usedIds->push($heroLead->id);
+            }
 
-        $heroLeft = $this->pickArticles($slots->get('hero_left'), $latestPool, $usedIds, 3);
-        $heroSub = $this->pickArticles($slots->get('hero_sub'), $latestPool, $usedIds, 4);
-        $opinionRail = $this->pickArticles($slots->get('opinion_rail'), $latestPool, $usedIds, 3);
+            $heroLeft = $this->pickArticles($slots->get('hero_left'), $latestPool, $usedIds, 3);
+            $heroSub = $this->pickArticles($slots->get('hero_sub'), $latestPool, $usedIds, 4);
+            $opinionRail = $this->pickArticles($slots->get('opinion_rail'), $latestPool, $usedIds, 3);
 
-        $videoTeasers = $this->pickArticles(
-            $slots->get('video_top'),
-            Article::with(['category', 'author'])
+            $videoPool = Article::with(['category', 'author', 'mediaItem'])
                 ->published()
                 ->forLocale($locale)
                 ->whereIn('article_type', ['video', 'reel'])
                 ->latest('published_at')
                 ->limit(6)
-                ->get(),
-            collect(),
-            3
-        );
+                ->get(self::CARD_COLUMNS);
 
-        $reelsAndVideos = Article::with(['category', 'author'])
-            ->published()
-            ->forLocale($locale)
-            ->whereIn('article_type', ['video', 'reel'])
-            ->latest('published_at')
-            ->limit(6)
-            ->get();
+            $videoTeasers = $this->pickArticles($slots->get('video_top'), $videoPool, collect(), 3);
+            $reelsAndVideos = $videoPool;
 
-        $breakingStories = Article::with('category')
-            ->published()
-            ->forLocale($locale)
-            ->where('is_breaking', true)
-            ->latest('published_at')
-            ->limit(5)
-            ->get();
-
-        $tickerRecords = Schema::hasTable('breaking_tickers')
-            ? BreakingTicker::with('article.category')
-                ->active()
-                ->where('locale', $locale)
-                ->orderBy('sort_order')
-                ->limit(10)
-                ->get()
-            : collect();
-
-        $breakingItems = $tickerRecords->toBase()->map(fn (BreakingTicker $ticker) => [
-            'title' => $ticker->title,
-            'url' => $ticker->targetUrl(),
-        ])->merge(
-            $breakingStories->toBase()->map(fn (Article $story) => [
-                'title' => $story->title,
-                'url' => $story->localizedUrl(),
-            ])
-        )->unique('title')->take(8);
-
-        $trendingTags = Tag::where('is_trending', true)->limit(8)->get();
-
-        $verticalSlugs = ['narayanganj', 'bangladesh', 'knowledge', 'sports', 'entertainment', 'business', 'world'];
-        $verticalSections = Category::whereIn('slug', $verticalSlugs)
-            ->where('is_active', true)
-            ->orderBy('sort_order')
-            ->get()
-            ->map(function (Category $category) use ($locale) {
-                $category->setRelation(
-                    'articles',
-                    Article::with(['category', 'author'])
-                        ->published()
-                        ->forLocale($locale)
-                        ->where('category_id', $category->id)
-                        ->latest('published_at')
-                        ->limit(4)
-                        ->get()
-                );
-
-                return $category;
-            })
-            ->filter(fn (Category $category) => $category->articles->isNotEmpty());
-
-        $mostRead = Article::with(['category', 'author'])
-            ->published()
-            ->forLocale($locale)
-            ->orderByDesc('views_count')
-            ->limit(6)
-            ->get();
-
-        $mostDiscussed = Schema::hasTable('article_comments')
-            ? Article::with(['category', 'author'])
-                ->withCount(['comments as approved_comments_count' => fn ($q) => $q->where('status', 'approved')])
+            $breakingStories = Article::with(['category', 'mediaItem'])
                 ->published()
                 ->forLocale($locale)
-                ->orderByDesc('approved_comments_count')
+                ->where('is_breaking', true)
+                ->latest('published_at')
+                ->limit(5)
+                ->get(['id', 'short_code', 'locale', 'category_id', 'title', 'published_at']);
+
+            $tickerRecords = Schema::hasTable('breaking_tickers')
+                ? BreakingTicker::with('article.category')
+                    ->active()
+                    ->where('locale', $locale)
+                    ->orderBy('sort_order')
+                    ->limit(10)
+                    ->get()
+                : collect();
+
+            $breakingItems = $tickerRecords->toBase()->map(fn (BreakingTicker $ticker) => [
+                'title' => $ticker->title,
+                'url' => $ticker->targetUrl(),
+            ])->merge(
+                $breakingStories->toBase()->map(fn (Article $story) => [
+                    'title' => $story->title,
+                    'url' => $story->localizedUrl(),
+                ])
+            )->unique('title')->take(8);
+
+            $trendingTags = Tag::where('is_trending', true)->limit(8)->get();
+
+            $verticalSlugs = ['narayanganj', 'bangladesh', 'knowledge', 'sports', 'entertainment', 'business', 'world'];
+            $verticalCategories = Category::whereIn('slug', $verticalSlugs)
+                ->where('is_active', true)
+                ->orderBy('sort_order')
+                ->get();
+
+            $verticalSections = $verticalCategories
+                ->map(function (Category $category) use ($locale) {
+                    $category->setRelation(
+                        'articles',
+                        Article::with(['category', 'author', 'mediaItem'])
+                            ->published()
+                            ->forLocale($locale)
+                            ->where('category_id', $category->id)
+                            ->latest('published_at')
+                            ->limit(4)
+                            ->get(self::CARD_COLUMNS)
+                    );
+
+                    return $category;
+                })
+                ->filter(fn (Category $category) => $category->articles->isNotEmpty());
+
+            $mostRead = Article::with(['category', 'author', 'mediaItem'])
+                ->published()
+                ->forLocale($locale)
                 ->orderByDesc('views_count')
                 ->limit(6)
-                ->get()
-            : $mostRead;
+                ->get(self::CARD_COLUMNS);
 
-        $videoReels = Schema::hasTable('video_reels')
-            ? VideoReel::where('locale', $locale)->where('show_on_homepage', true)->orderBy('sort_order')->limit(6)->get()
-            : collect();
+            $mostDiscussed = Schema::hasTable('article_comments')
+                ? Article::with(['category', 'author', 'mediaItem'])
+                    ->withCount(['comments as approved_comments_count' => fn ($q) => $q->where('status', 'approved')])
+                    ->published()
+                    ->forLocale($locale)
+                    ->orderByDesc('approved_comments_count')
+                    ->orderByDesc('views_count')
+                    ->limit(6)
+                    ->get(self::CARD_COLUMNS)
+                : $mostRead;
 
-        $activePoll = Schema::hasTable('polls')
-            ? Poll::with('options')->active()->where('locale', $locale)->latest()->first()
-            : null;
+            $videoReels = Schema::hasTable('video_reels')
+                ? VideoReel::where('locale', $locale)->where('show_on_homepage', true)->orderBy('sort_order')->limit(6)->get()
+                : collect();
 
-        $activeLiveBlog = Schema::hasTable('live_blogs')
-            ? LiveBlog::where('locale', $locale)->where('is_live', true)->latest('started_at')->first()
-            : null;
+            $activePoll = Schema::hasTable('polls')
+                ? Poll::with('options')->active()->where('locale', $locale)->latest()->first()
+                : null;
 
-        return view('portal.home', [
-            'locale' => $locale,
-            'switchUrl' => $locale === 'bn' ? route('en.home') : route('bn.home'),
-            'heroLead' => $heroLead,
-            'heroLeft' => $heroLeft,
-            'heroSub' => $heroSub,
-            'opinionRail' => $opinionRail,
-            'videoTeasers' => $videoTeasers,
-            'reelsAndVideos' => $reelsAndVideos,
-            'videoReels' => $videoReels,
-            'mostRead' => $mostRead,
-            'mostDiscussed' => $mostDiscussed,
-            'activePoll' => $activePoll,
-            'activeLiveBlog' => $activeLiveBlog,
-            'breakingItems' => $breakingItems,
-            'trendingTags' => $trendingTags,
-            'verticalSections' => $verticalSections,
-            'headerAd' => AdPlacement::activeForZone('header_banner', $locale)->latest()->first(),
-            'sidebarAd' => AdPlacement::activeForZone('sidebar_top', $locale)->latest()->first(),
-            'navCategories' => $this->navCategories(),
-            'allCategories' => $this->allCategories(),
-        ]);
+            $activeLiveBlog = Schema::hasTable('live_blogs')
+                ? LiveBlog::where('locale', $locale)->where('is_live', true)->latest('started_at')->first()
+                : null;
+
+            return [
+                'locale' => $locale,
+                'switchUrl' => $locale === 'bn' ? route('en.home') : route('bn.home'),
+                'heroLead' => $heroLead,
+                'heroLeft' => $heroLeft,
+                'heroSub' => $heroSub,
+                'opinionRail' => $opinionRail,
+                'videoTeasers' => $videoTeasers,
+                'reelsAndVideos' => $reelsAndVideos,
+                'videoReels' => $videoReels,
+                'mostRead' => $mostRead,
+                'mostDiscussed' => $mostDiscussed,
+                'activePoll' => $activePoll,
+                'activeLiveBlog' => $activeLiveBlog,
+                'breakingItems' => $breakingItems,
+                'trendingTags' => $trendingTags,
+                'verticalSections' => $verticalSections,
+                'headerAd' => AdPlacement::activeForZone('header_banner', $locale)->latest()->first(),
+                'sidebarAd' => AdPlacement::activeForZone('sidebar_top', $locale)->latest()->first(),
+                'navCategories' => $this->navCategories(),
+                'allCategories' => $this->allCategories(),
+            ];
+        });
+
+        return view('portal.home', $data);
     }
 
     public function latest(Request $request): View
@@ -210,13 +235,17 @@ class PortalController extends Controller
     {
         $locale = $this->resolveLocale($request);
         $category = Category::where('slug', $categorySlug)->where('is_active', true)->firstOrFail();
+        $page = max(1, $request->integer('page', 1));
+        $v = PortalCacheService::articleVersion();
 
-        $articles = Article::with(['category', 'author'])
-            ->published()
-            ->forLocale($locale)
-            ->where('category_id', $category->id)
-            ->latest('published_at')
-            ->paginate(16);
+        $articles = Cache::remember("portal:category:{$category->id}:{$locale}:v{$v}:p{$page}", 300, function () use ($category, $locale) {
+            return Article::with(['category', 'author', 'mediaItem'])
+                ->published()
+                ->forLocale($locale)
+                ->where('category_id', $category->id)
+                ->latest('published_at')
+                ->paginate(16, self::CARD_COLUMNS);
+        });
 
         $switchUrl = $locale === 'bn'
             ? route('en.category', ['category' => $category->slug])
@@ -272,10 +301,23 @@ class PortalController extends Controller
         $locale = $this->resolveLocale($request);
         $query = trim((string) $request->query('q', ''));
 
-        $articles = Article::with(['category', 'author'])
+        $articles = Article::with(['category', 'author', 'mediaItem'])
             ->published()
             ->forLocale($locale)
             ->when($query !== '', function ($builder) use ($query) {
+                if (DB::getDriverName() === 'mysql' && mb_strlen($query) >= 3) {
+                    $boolean = collect(preg_split('/\s+/u', $query, -1, PREG_SPLIT_NO_EMPTY))
+                        ->map(fn (string $term) => '+' . preg_replace('/[+\-><\(\)~*\"@]+/', '', $term) . '*')
+                        ->filter(fn (string $term) => $term !== '+*')
+                        ->implode(' ');
+
+                    if ($boolean !== '') {
+                        $builder->whereRaw('MATCH(title, subtitle, excerpt, body) AGAINST (? IN BOOLEAN MODE)', [$boolean]);
+
+                        return;
+                    }
+                }
+
                 $builder->where(function ($sub) use ($query) {
                     $sub->where('title', 'like', "%{$query}%")
                         ->orWhere('subtitle', 'like', "%{$query}%")
@@ -284,7 +326,7 @@ class PortalController extends Controller
                 });
             })
             ->latest('published_at')
-            ->paginate(16)
+            ->paginate(16, self::CARD_COLUMNS)
             ->withQueryString();
 
         $switchUrl = $locale === 'bn'
@@ -310,16 +352,50 @@ class PortalController extends Controller
     {
         $locale = $this->resolveLocale($request);
 
-        $article = Article::with(['category', 'author', 'tags'])
-            ->published()
-            ->where('short_code', $shortCode)
-            ->firstOrFail();
+        $cached = Cache::remember("portal:article:{$shortCode}", 600, function () use ($shortCode): ?array {
+            $article = Article::with(['category', 'author', 'tags', 'mediaItem'])
+                ->published()
+                ->where('short_code', $shortCode)
+                ->first();
 
+            if (! $article) {
+                return null;
+            }
+
+            $articleLocale = $article->locale;
+            $translation = $article->linkedTranslation();
+
+            $related = Article::with(['category', 'author', 'mediaItem'])
+                ->published()
+                ->forLocale($articleLocale)
+                ->where('id', '!=', $article->id)
+                ->where('category_id', $article->category_id)
+                ->latest('published_at')
+                ->limit(4)
+                ->get(self::CARD_COLUMNS);
+
+            $sidebarStories = Article::with(['category', 'mediaItem'])
+                ->published()
+                ->forLocale($articleLocale)
+                ->where('id', '!=', $article->id)
+                ->latest('published_at')
+                ->limit(5)
+                ->get(self::CARD_COLUMNS);
+
+            return compact('article', 'translation', 'related', 'sidebarStories');
+        });
+
+        if (! $cached || ! $cached['article'] || $cached['article']->status !== 'published') {
+            abort(404);
+        }
+
+        /** @var Article $article */
+        $article = $cached['article'];
         if ($article->locale !== $locale) {
             $locale = $article->locale;
         }
 
-        // Increment view counter safely (in production VPS, swap to Redis INCR + scheduled flush).
+        // Increment view counter outside cache
         $article->increment('views_count');
 
         if (Schema::hasTable('article_view_stats')) {
@@ -338,27 +414,10 @@ class PortalController extends Controller
             $stat->increment('views');
         }
 
-        $translation = $article->linkedTranslation();
+        $translation = $cached['translation'];
         $switchUrl = $translation
             ? $translation->localizedUrl()
             : ($locale === 'bn' ? route('en.home') : route('bn.home'));
-
-        $related = Article::with(['category', 'author'])
-            ->published()
-            ->forLocale($locale)
-            ->where('id', '!=', $article->id)
-            ->where('category_id', $article->category_id)
-            ->latest('published_at')
-            ->limit(4)
-            ->get();
-
-        $sidebarStories = Article::with('category')
-            ->published()
-            ->forLocale($locale)
-            ->where('id', '!=', $article->id)
-            ->latest('published_at')
-            ->limit(5)
-            ->get();
 
         $commentsEnabled = AiNewsSetting::getValue('comments_enabled', '0') === '1';
         $approvedComments = ($commentsEnabled && Schema::hasTable('article_comments'))
@@ -370,8 +429,8 @@ class PortalController extends Controller
             'article' => $article,
             'translation' => $translation,
             'switchUrl' => $switchUrl,
-            'related' => $related,
-            'sidebarStories' => $sidebarStories,
+            'related' => $cached['related'],
+            'sidebarStories' => $cached['sidebarStories'],
             'commentsEnabled' => $commentsEnabled,
             'approvedComments' => $approvedComments,
             'sidebarAd' => AdPlacement::activeForZone('sidebar_top', $locale)->latest()->first(),
@@ -388,17 +447,17 @@ class PortalController extends Controller
 
     protected function navCategories(): Collection
     {
-        return Category::where('is_active', true)
+        return Cache::remember('portal:nav_categories', 3600, fn () => Category::where('is_active', true)
             ->where('show_in_nav', true)
             ->orderBy('sort_order')
-            ->get();
+            ->get());
     }
 
     protected function allCategories(): Collection
     {
-        return Category::where('is_active', true)
+        return Cache::remember('portal:all_categories', 3600, fn () => Category::where('is_active', true)
             ->orderBy('sort_order')
-            ->get();
+            ->get());
     }
 
     protected function pickArticles(?Collection $slotItems, Collection $fallbackPool, Collection $usedIds, int $limit): Collection
@@ -432,19 +491,26 @@ class PortalController extends Controller
 
     public function subscribeNewsletter(Request $request): RedirectResponse
     {
+        $locale = in_array($request->input('locale'), ['bn', 'en'], true) ? $request->input('locale') : 'bn';
+        $message = $locale === 'en'
+            ? 'Please check your email to confirm your subscription.'
+            : 'সাবস্ক্রিপশন নিশ্চিত করতে অনুগ্রহ করে আপনার ইমেইল চেক করুন।';
+
+        if (filled($request->input('website_hp'))) {
+            return back()->with('newsletter_success', $message);
+        }
+
         $data = $request->validate([
-            'email' => ['required', 'email', 'max:180'],
+            'email' => ['required', 'string', 'email:rfc', 'max:180'],
             'locale' => ['nullable', 'in:bn,en'],
         ]);
 
-        $email = strtolower(trim($data['email']));
+        $email = mb_strtolower(trim($data['email']));
         $locale = $data['locale'] ?? 'bn';
 
         if (Schema::hasTable('newsletter_subscribers')) {
-            NewsletterSubscriber::firstOrCreate(
-                ['email' => $email],
-                ['locale' => $locale, 'status' => 'active', 'subscribed_at' => now()]
-            );
+            app(\App\Services\Portal\NewsletterSubscriptionService::class)
+                ->subscribe($email, $locale, $request->ip());
         }
 
         $existing = json_decode((string) AiNewsSetting::getValue('newsletter_subscribers', '[]'), true);
@@ -457,10 +523,6 @@ class PortalController extends Controller
             AiNewsSetting::setValue('newsletter_subscribers', json_encode($existing));
         }
 
-        $message = $locale === 'en'
-            ? 'Subscribed! You will receive our daily top stories.'
-            : 'সাবস্ক্রাইব সম্পন্ন হয়েছে! প্রতিদিন সেরা খবর আপনার ইমেইলে পৌঁছে যাবে।';
-
         return back()->with('newsletter_success', $message);
     }
 
@@ -470,41 +532,97 @@ class PortalController extends Controller
             abort(403, 'Comments are currently disabled.');
         }
 
+        $locale = in_array($request->input('locale'), ['bn', 'en'], true) ? $request->input('locale') : 'bn';
+        $msg = $locale === 'en'
+            ? 'Thank you! Your comment is awaiting moderation.'
+            : 'ধন্যবাদ! আপনার মন্তব্যটি অনুমোদনের জন্য অপেক্ষমাণ রয়েছে।';
+
+        if (filled($request->input('website_hp'))) {
+            return back()->with('comment_success', $msg);
+        }
+
         $data = $request->validate([
-            'article_id' => ['required', 'exists:articles,id'],
-            'author_name' => ['required', 'string', 'max:100'],
-            'author_email' => ['nullable', 'email', 'max:150'],
+            'article_id' => ['required', 'integer', 'exists:articles,id'],
+            'author_name' => ['required', 'string', 'min:2', 'max:100'],
+            'author_email' => ['nullable', 'email:rfc', 'max:150'],
             'body' => ['required', 'string', 'min:3', 'max:1000'],
             'locale' => ['nullable', 'in:bn,en'],
         ]);
 
-        ArticleComment::create([
-            'article_id' => $data['article_id'],
-            'author_name' => strip_tags($data['author_name']),
-            'author_email' => $data['author_email'] ?? null,
-            'body' => strip_tags($data['body']),
-            'status' => 'pending',
-            'ip_address' => $request->ip(),
-        ]);
+        $articleExists = Article::published()->whereKey($data['article_id'])->exists();
+        if (! $articleExists) {
+            return back()->withErrors(['article_id' => 'Comments are only allowed on published articles.'])->withInput();
+        }
 
-        $msg = ($data['locale'] ?? 'bn') === 'en'
-            ? 'Thank you! Your comment is awaiting moderation.'
-            : 'ধন্যবাদ! আপনার মন্তব্যটি অনুমোদনের জন্য অপেক্ষমাণ রয়েছে।';
+        $cleanAuthor = trim(strip_tags($data['author_name']));
+        $cleanBody = trim(strip_tags($data['body']));
+
+        if (mb_strlen($cleanAuthor) < 2) {
+            return back()->withErrors(['author_name' => 'Please enter a valid name.'])->withInput();
+        }
+
+        if (mb_strlen($cleanBody) < 3) {
+            return back()->withErrors(['body' => 'Please enter a valid comment.'])->withInput();
+        }
+
+        $isDuplicateRecent = ArticleComment::where('article_id', $data['article_id'])
+            ->where('body', $cleanBody)
+            ->where('ip_address', $request->ip())
+            ->where('created_at', '>=', now()->subMinutes(5))
+            ->exists();
+
+        if (! $isDuplicateRecent) {
+            ArticleComment::create([
+                'article_id' => $data['article_id'],
+                'author_name' => $cleanAuthor,
+                'author_email' => isset($data['author_email']) ? mb_strtolower(trim($data['author_email'])) : null,
+                'body' => $cleanBody,
+                'status' => 'pending',
+                'ip_address' => $request->ip(),
+            ]);
+        }
 
         return back()->with('comment_success', $msg);
     }
 
     public function votePoll(Request $request, Poll $poll): RedirectResponse
     {
+        if (! $poll->is_active || ($poll->ends_at !== null && $poll->ends_at->isPast())) {
+            abort(403, 'This poll is no longer active.');
+        }
+
+        $locale = in_array($request->input('locale'), ['bn', 'en'], true) ? $request->input('locale') : $poll->locale;
+
+        if (filled($request->input('website_hp'))) {
+            $msg = $locale === 'en' ? 'Your vote has been recorded!' : 'আপনার ভোট গৃহীত হয়েছে!';
+
+            return back()->with('poll_success', $msg);
+        }
+
         $data = $request->validate([
-            'poll_option_id' => ['required', 'exists:poll_options,id'],
+            'poll_option_id' => ['required', 'integer'],
             'locale' => ['nullable', 'in:bn,en'],
         ]);
 
-        $option = PollOption::where('id', $data['poll_option_id'])->where('poll_id', $poll->id)->firstOrFail();
+        $option = PollOption::where('id', $data['poll_option_id'])
+            ->where('poll_id', $poll->id)
+            ->first();
+
+        if (! $option) {
+            return back()->withErrors([
+                'poll_option_id' => $locale === 'en' ? 'Invalid poll option selected.' : 'অবৈধ জরিপ বিকল্প নির্বাচন করা হয়েছে।',
+            ]);
+        }
+
         $ipHash = hash('sha256', ($request->ip() ?? '127.0.0.1') . '|' . $poll->id);
 
-        if (! PollVote::where('poll_id', $poll->id)->where('ip_hash', $ipHash)->exists()) {
+        if (PollVote::where('poll_id', $poll->id)->where('ip_hash', $ipHash)->exists()) {
+            return back()->withErrors([
+                'poll_option_id' => $locale === 'en' ? 'You have already voted in this poll.' : 'আপনি ইতিমধ্যেই এই জরিপে ভোট দিয়েছেন।',
+            ]);
+        }
+
+        try {
             DB::transaction(function () use ($poll, $option, $ipHash) {
                 PollVote::create([
                     'poll_id' => $poll->id,
@@ -513,9 +631,13 @@ class PortalController extends Controller
                 ]);
                 $option->increment('votes_count');
             });
+        } catch (\Illuminate\Database\QueryException) {
+            return back()->withErrors([
+                'poll_option_id' => $locale === 'en' ? 'You have already voted in this poll.' : 'আপনি ইতিমধ্যেই এই জরিপে ভোট দিয়েছেন।',
+            ]);
         }
 
-        $msg = ($data['locale'] ?? $poll->locale) === 'en' ? 'Your vote has been recorded!' : 'আপনার ভোট গৃহীত হয়েছে!';
+        $msg = $locale === 'en' ? 'Your vote has been recorded!' : 'আপনার ভোট গৃহীত হয়েছে!';
 
         return back()->with('poll_success', $msg);
     }

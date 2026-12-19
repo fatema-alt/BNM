@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Models\Article;
 use App\Support\BanglaHelper;
+use App\Support\PermissionMatrix;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
 
@@ -18,6 +19,13 @@ class PhotocardStudio extends Page
     protected static ?string $title = 'BNM Facebook Photocard Studio';
 
     protected static string $view = 'filament.pages.photocard-studio';
+
+    public static function canAccess(): bool
+    {
+        return PermissionMatrix::userCan('create_article')
+            || PermissionMatrix::userCan('edit_own_article')
+            || PermissionMatrix::userCan('edit_all_articles');
+    }
 
     public ?int $selectedArticleId = null;
 

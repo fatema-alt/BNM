@@ -5,10 +5,12 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\AiNewsGenerationLogResource\Pages;
 use App\Models\AiNewsGenerationLog;
 use App\Services\AiNewsroom\AutonomousPipelineService;
+use App\Support\PermissionMatrix;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class AiNewsGenerationLogResource extends Resource
 {
@@ -21,6 +23,31 @@ class AiNewsGenerationLogResource extends Resource
     protected static ?string $navigationLabel = 'Automation Logs';
 
     protected static ?int $navigationSort = 4;
+
+    public static function canViewAny(): bool
+    {
+        return PermissionMatrix::userCan('manage_ai');
+    }
+
+    public static function canView(Model $record): bool
+    {
+        return PermissionMatrix::userCan('manage_ai');
+    }
+
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return false;
+    }
 
     public static function table(Table $table): Table
     {
@@ -42,8 +69,9 @@ class AiNewsGenerationLogResource extends Resource
                 Tables\Actions\Action::make('retry_pipeline')
                     ->label('Retry')
                     ->icon('heroicon-o-arrow-path')
-                    ->visible(fn (AiNewsGenerationLog $record): bool => $record->sourceArticle !== null && $record->publishing_status === 'failed')
+                    ->visible(fn (AiNewsGenerationLog $record): bool => PermissionMatrix::userCan('manage_ai') && $record->sourceArticle !== null && $record->publishing_status === 'failed')
                     ->action(function (AiNewsGenerationLog $record, AutonomousPipelineService $pipeline) {
+                        abort_unless(PermissionMatrix::userCan('manage_ai'), 403);
                         $pipeline->process($record->sourceArticle);
                         Notification::make()->title('Retried article pipeline')->info()->send();
                     }),

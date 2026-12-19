@@ -5,11 +5,13 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\HomepageSlotResource\Pages;
 use App\Models\Article;
 use App\Models\HomepageSlot;
+use App\Support\PermissionMatrix;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class HomepageSlotResource extends Resource
 {
@@ -20,6 +22,36 @@ class HomepageSlotResource extends Resource
     protected static ?string $navigationGroup = 'Layout & Ads';
 
     protected static ?string $navigationLabel = 'Homepage Slots';
+
+    public static function canViewAny(): bool
+    {
+        return PermissionMatrix::userCan('manage_ads');
+    }
+
+    public static function canView(Model $record): bool
+    {
+        return PermissionMatrix::userCan('manage_ads');
+    }
+
+    public static function canCreate(): bool
+    {
+        return PermissionMatrix::userCan('manage_ads');
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return PermissionMatrix::userCan('manage_ads');
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return PermissionMatrix::userCan('manage_ads');
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return PermissionMatrix::userCan('manage_ads');
+    }
 
     public static function form(Form $form): Form
     {

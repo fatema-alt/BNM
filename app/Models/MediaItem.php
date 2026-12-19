@@ -87,6 +87,30 @@ class MediaItem extends Model
         return url('/media/' . ltrim($path, '/'));
     }
 
+    public function srcset(bool $preferWebp = true): ?string
+    {
+        if (! is_array($this->variants) || empty($this->variants)) {
+            return null;
+        }
+
+        $parts = [];
+        foreach (['thumb' => 400, 'medium' => 800, 'large' => 1200] as $size => $defaultWidth) {
+            if (! isset($this->variants[$size])) {
+                continue;
+            }
+            $variant = $this->variants[$size];
+            $path = ($preferWebp && ! empty($variant['webp'])) ? $variant['webp'] : ($variant['path'] ?? null);
+            if (blank($path)) {
+                continue;
+            }
+            $w = (int) ($variant['width'] ?? $defaultWidth);
+            $url = Str::startsWith($path, ['http://', 'https://', '/']) ? $path : url('/media/' . ltrim($path, '/'));
+            $parts[] = "{$url} {$w}w";
+        }
+
+        return empty($parts) ? null : implode(', ', $parts);
+    }
+
     public function formattedCredit(string $locale = 'bn'): string
     {
         $creditType = $this->credit_type ?: 'BNM';

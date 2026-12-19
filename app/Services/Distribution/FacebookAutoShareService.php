@@ -29,9 +29,10 @@ class FacebookAutoShareService
         }
 
         try {
+            $version = config('services.facebook.graph_version', 'v24.0');
             $response = Http::timeout(15)
                 ->asForm()
-                ->post("https://graph.facebook.com/v21.0/{$pageId}/feed", [
+                ->post("https://graph.facebook.com/{$version}/{$pageId}/feed", [
                     'message' => $message,
                     'link' => $article->localizedUrl(),
                     'access_token' => $pageToken,

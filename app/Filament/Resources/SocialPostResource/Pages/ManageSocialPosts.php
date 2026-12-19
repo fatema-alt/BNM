@@ -4,6 +4,7 @@ namespace App\Filament\Resources\SocialPostResource\Pages;
 
 use App\Filament\Resources\SocialPostResource;
 use App\Models\AiNewsSetting;
+use App\Models\SocialPost;
 use Filament\Actions;
 use Filament\Forms;
 use Filament\Notifications\Notification;
@@ -12,6 +13,18 @@ use Filament\Resources\Pages\ManageRecords;
 class ManageSocialPosts extends ManageRecords
 {
     protected static string $resource = SocialPostResource::class;
+
+    public function getSubheading(): ?string
+    {
+        $published = SocialPost::where('status', 'published')->count();
+        $pending = SocialPost::where('status', 'pending_approval')->count();
+        $scheduled = SocialPost::whereIn('status', ['approved', 'scheduled'])->count();
+        $failed = SocialPost::whereIn('status', ['failed', 'permanently_failed'])->count();
+        $attempted = $published + $failed;
+        $successRate = $attempted > 0 ? (int) round(($published / $attempted) * 100) : 100;
+
+        return "Published: {$published} · Pending Approval: {$pending} · Scheduled: {$scheduled} · Failed: {$failed} · Success Rate: {$successRate}%";
+    }
 
     protected function getHeaderActions(): array
     {

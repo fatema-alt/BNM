@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\BusinessPromoController;
 use App\Http\Controllers\FeedController;
+use App\Http\Controllers\NewsletterController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PortalController;
 use Illuminate\Support\Facades\Route;
@@ -34,9 +36,38 @@ Route::get('/ads.txt', function () {
 
     return response($content, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
 })->name('ads.txt');
-Route::post('/newsletter/subscribe', [PortalController::class, 'subscribeNewsletter'])->name('newsletter.subscribe');
-Route::post('/comments', [PortalController::class, 'storeComment'])->name('comments.store');
-Route::post('/polls/{poll}/vote', [PortalController::class, 'votePoll'])->name('polls.vote');
+Route::post('/newsletter/subscribe', [PortalController::class, 'subscribeNewsletter'])
+    ->middleware('throttle:newsletter')
+    ->name('newsletter.subscribe');
+Route::post('/newsletter/resend-verification', [NewsletterController::class, 'resend'])
+    ->middleware('throttle:newsletter')
+    ->name('newsletter.resend');
+Route::get('/newsletter/verify/{subscriber}', [NewsletterController::class, 'showVerifyConfirmation'])
+    ->name('newsletter.verify');
+Route::post('/newsletter/verify/{subscriber}', [NewsletterController::class, 'confirmVerify'])
+    ->name('newsletter.verify.confirm');
+Route::get('/newsletter/preferences/{subscriber}', [NewsletterController::class, 'preferences'])
+    ->name('newsletter.preferences');
+Route::post('/newsletter/preferences/{subscriber}', [NewsletterController::class, 'updatePreferences'])
+    ->name('newsletter.preferences.update');
+Route::get('/newsletter/unsubscribe/{subscriber}', [NewsletterController::class, 'showUnsubscribeConfirmation'])
+    ->name('newsletter.unsubscribe');
+Route::post('/newsletter/unsubscribe/{subscriber}', [NewsletterController::class, 'confirmUnsubscribe'])
+    ->name('newsletter.unsubscribe.confirm');
+Route::post('/newsletter/webhooks/delivery', [NewsletterController::class, 'webhook'])
+    ->middleware('throttle:60,1')
+    ->name('newsletter.webhook');
+Route::post('/comments', [PortalController::class, 'storeComment'])
+    ->middleware('throttle:comments')
+    ->name('comments.store');
+Route::post('/polls/{poll}/vote', [PortalController::class, 'votePoll'])
+    ->middleware('throttle:polls')
+    ->name('polls.vote');
+Route::get('/promote/availability', [BusinessPromoController::class, 'availability'])
+    ->name('promote.availability');
+Route::post('/promote/register', [BusinessPromoController::class, 'register'])
+    ->middleware('throttle:10,1')
+    ->name('promote.register');
 
 // English Edition Routes
 Route::prefix('en')->name('en.')->group(function () {
@@ -51,6 +82,7 @@ Route::prefix('en')->name('en.')->group(function () {
     Route::get('/contact', [PageController::class, 'show'])->defaults('pageKey', 'contact')->name('pages.contact');
     Route::get('/privacy-policy', [PageController::class, 'show'])->defaults('pageKey', 'privacy')->name('pages.privacy');
     Route::get('/advertise', [PageController::class, 'show'])->defaults('pageKey', 'advertise')->name('pages.advertise');
+    Route::get('/promote', [BusinessPromoController::class, 'show'])->name('promote');
     Route::get('/editorial-policy', [PageController::class, 'show'])->defaults('pageKey', 'editorial-policy')->name('pages.editorial');
     Route::get('/corrections-policy', [PageController::class, 'show'])->defaults('pageKey', 'corrections-policy')->name('pages.corrections');
     Route::get('/terms', [PageController::class, 'show'])->defaults('pageKey', 'terms')->name('pages.terms');
@@ -74,6 +106,7 @@ Route::name('bn.')->group(function () {
     Route::get('/contact', [PageController::class, 'show'])->defaults('pageKey', 'contact')->name('pages.contact');
     Route::get('/privacy-policy', [PageController::class, 'show'])->defaults('pageKey', 'privacy')->name('pages.privacy');
     Route::get('/advertise', [PageController::class, 'show'])->defaults('pageKey', 'advertise')->name('pages.advertise');
+    Route::get('/promote', [BusinessPromoController::class, 'show'])->name('promote');
     Route::get('/editorial-policy', [PageController::class, 'show'])->defaults('pageKey', 'editorial-policy')->name('pages.editorial');
     Route::get('/corrections-policy', [PageController::class, 'show'])->defaults('pageKey', 'corrections-policy')->name('pages.corrections');
     Route::get('/terms', [PageController::class, 'show'])->defaults('pageKey', 'terms')->name('pages.terms');

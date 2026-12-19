@@ -30,6 +30,8 @@ class Dashboard extends BaseDashboard
 
     public function scanSourcesNow(): void
     {
+        abort_unless(\App\Support\PermissionMatrix::userCan('manage_ai'), 403);
+
         $sources = AiNewsSource::where('is_enabled', true)->get();
         foreach ($sources as $source) {
             ScanNewsSourceJob::dispatch($source->id);

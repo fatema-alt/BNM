@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    'facebook' => [
+        'graph_version' => env('FACEBOOK_GRAPH_VERSION', 'v24.0'),
+    ],
+
+    'newsletter' => [
+        'webhook_secret' => env('NEWSLETTER_WEBHOOK_SECRET'),
+    ],
+
 ];

@@ -29,6 +29,19 @@ class ArticleResource extends Resource
 
     protected static ?int $navigationSort = 1;
 
+    public static function canViewAny(): bool
+    {
+        return PermissionMatrix::userCan('create_article')
+            || PermissionMatrix::userCan('edit_own_article')
+            || PermissionMatrix::userCan('edit_all_articles')
+            || PermissionMatrix::userCan('publish_article');
+    }
+
+    public static function canView(Model $record): bool
+    {
+        return static::canViewAny();
+    }
+
     public static function canCreate(): bool
     {
         return PermissionMatrix::userCan('create_article');
@@ -40,10 +53,43 @@ class ArticleResource extends Resource
             return true;
         }
 
-        return PermissionMatrix::userCan('edit_own_article') && (int) $record->author_id === (int) auth()->id();
+        if (! PermissionMatrix::userCan('edit_own_article') || (int) $record->author_id !== (int) auth()->id()) {
+            return false;
+        }
+
+        if (! PermissionMatrix::userCan('publish_article') && in_array($record->status, ['published', 'scheduled'], true)) {
+            return false;
+        }
+
+        return true;
     }
 
     public static function canDelete(Model $record): bool
+    {
+        return PermissionMatrix::userCan('delete_article');
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return PermissionMatrix::userCan('delete_article');
+    }
+
+    public static function canRestore(Model $record): bool
+    {
+        return PermissionMatrix::userCan('delete_article');
+    }
+
+    public static function canRestoreAny(): bool
+    {
+        return PermissionMatrix::userCan('delete_article');
+    }
+
+    public static function canForceDelete(Model $record): bool
+    {
+        return PermissionMatrix::userCan('delete_article');
+    }
+
+    public static function canForceDeleteAny(): bool
     {
         return PermissionMatrix::userCan('delete_article');
     }
@@ -193,21 +239,31 @@ class ArticleResource extends Resource
                         Forms\Components\Section::make('Publishing')
                             ->schema([
                                 Forms\Components\Select::make('status')
-                                    ->options([
-                                        'draft' => 'Draft',
-                                        'in_review' => 'In Review',
-                                        'scheduled' => 'Scheduled',
-                                        'published' => 'Published',
-                                    ])
+                                    ->options(fn (): array => PermissionMatrix::userCan('publish_article')
+                                        ? [
+                                            'draft' => 'Draft',
+                                            'in_review' => 'In Review',
+                                            'scheduled' => 'Scheduled',
+                                            'published' => 'Published',
+                                        ]
+                                        : [
+                                            'draft' => 'Draft',
+                                            'in_review' => 'In Review',
+                                        ])
                                     ->default('draft')
                                     ->required(),
                                 Forms\Components\DateTimePicker::make('published_at')
                                     ->label('Publish At')
-                                    ->default(now()),
+                                    ->default(now())
+                                    ->required(fn (Forms\Get $get): bool => $get('status') === 'scheduled')
+                                    ->visible(fn (): bool => PermissionMatrix::userCan('publish_article')),
                                 Forms\Components\Toggle::make('is_breaking')
-                                    ->label('Breaking News Ticker'),
+                                    ->label('Breaking News Ticker')
+                                    ->visible(fn (): bool => PermissionMatrix::userCan('manage_breaking'))
+                                    ->disabled(fn (): bool => ! PermissionMatrix::userCan('manage_breaking')),
                                 Forms\Components\Toggle::make('is_featured')
-                                    ->label('Featured Story'),
+                                    ->label('Featured Story')
+                                    ->visible(fn (): bool => PermissionMatrix::userCan('publish_article')),
                             ]),
                         Forms\Components\Section::make('Classification & Bilingual Link')
                             ->schema([
@@ -222,6 +278,8 @@ class ArticleResource extends Resource
                                     ->label('Reporter / Author')
                                     ->relationship('author', 'name')
                                     ->default(fn () => auth()->id())
+                                    ->disabled(fn (): bool => ! PermissionMatrix::userCan('edit_all_articles'))
+                                    ->dehydrated()
                                     ->searchable()
                                     ->required(),
                                 Forms\Components\TextInput::make('dateline')
@@ -285,7 +343,13 @@ class ArticleResource extends Resource
                     ->sortable()
                     ->label('Views'),
                 Tables\Columns\TextColumn::make('published_at')
+                    ->label('Publish / Scheduled At')
                     ->dateTime('d M Y H:i')
+                    ->description(fn (Article $record): ?string => $record->status === 'scheduled' && $record->published_at
+                        ? ($record->published_at->isFuture()
+                            ? 'Upcoming: ' . $record->published_at->diffForHumans()
+                            : 'Due for publish')
+                        : null)
                     ->sortable(),
             ])
             ->filters([
@@ -303,6 +367,9 @@ class ArticleResource extends Resource
                     ->relationship('category', 'name_bn'),
                 Tables\Filters\TernaryFilter::make('is_ai_generated')
                     ->label('AI Generated'),
+                Tables\Filters\Filter::make('upcoming_scheduled')
+                    ->label('Upcoming Scheduled')
+                    ->query(fn (Builder $query): Builder => $query->where('status', 'scheduled')->where('published_at', '>', now())),
                 Tables\Filters\TrashedFilter::make(),
             ])
             ->actions([
@@ -315,8 +382,9 @@ class ArticleResource extends Resource
                     ->label('Push / FB')
                     ->icon('heroicon-o-share')
                     ->color('info')
-                    ->visible(fn (Article $record): bool => $record->status === 'published')
+                    ->visible(fn (Article $record): bool => $record->status === 'published' && PermissionMatrix::userCan('publish_article'))
                     ->action(function (Article $record) {
+                        abort_unless(PermissionMatrix::userCan('publish_article'), 403);
                         $pushed = app(\App\Services\Distribution\OneSignalService::class)->sendArticleNotification($record, force: true);
                         $shared = app(\App\Services\Distribution\FacebookAutoShareService::class)->shareArticle($record, force: true);
 
@@ -344,10 +412,20 @@ class ArticleResource extends Resource
                         ->icon('heroicon-o-archive-box')
                         ->color('warning')
                         ->requiresConfirmation()
-                        ->action(fn ($records) => $records->each->update(['status' => 'draft'])),
-                    Tables\Actions\DeleteBulkAction::make(),
-                    Tables\Actions\RestoreBulkAction::make(),
-                    Tables\Actions\ForceDeleteBulkAction::make(),
+                        ->visible(fn (): bool => PermissionMatrix::userCan('publish_article'))
+                        ->action(function ($records) {
+                            abort_unless(PermissionMatrix::userCan('publish_article'), 403);
+                            $records->each(function (Article $record) {
+                                abort_unless(static::canEdit($record), 403);
+                                $record->update(['status' => 'draft']);
+                            });
+                        }),
+                    Tables\Actions\DeleteBulkAction::make()
+                        ->visible(fn (): bool => PermissionMatrix::userCan('delete_article')),
+                    Tables\Actions\RestoreBulkAction::make()
+                        ->visible(fn (): bool => PermissionMatrix::userCan('delete_article')),
+                    Tables\Actions\ForceDeleteBulkAction::make()
+                        ->visible(fn (): bool => PermissionMatrix::userCan('delete_article')),
                 ]),
             ]);
     }

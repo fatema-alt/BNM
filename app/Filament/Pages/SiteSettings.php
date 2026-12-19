@@ -24,6 +24,11 @@ class SiteSettings extends Page implements HasForms
 
     protected static string $view = 'filament.pages.site-settings';
 
+    public static function canAccess(): bool
+    {
+        return auth()->user()?->role === 'super_admin';
+    }
+
     /** @var array<string, mixed> */
     public ?array $data = [];
 
@@ -100,6 +105,7 @@ class SiteSettings extends Page implements HasForms
 
     public function save(): void
     {
+        abort_unless(static::canAccess(), 403);
         $state = $this->form->getState();
 
         foreach ($state as $key => $value) {

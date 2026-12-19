@@ -11,6 +11,7 @@ use App\Models\AiNewsSource;
 use App\Models\AiNewsSourceArticle;
 use App\Models\AiNewsSourceScan;
 use App\Services\AiNewsroom\SourceMonitorService;
+use App\Support\PermissionMatrix;
 use Filament\Actions;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -28,6 +29,11 @@ class AiNewsroomDashboard extends Page
     protected static ?int $navigationSort = 1;
 
     protected static string $view = 'filament.pages.ai-newsroom-dashboard';
+
+    public static function canAccess(): bool
+    {
+        return PermissionMatrix::userCan('manage_ai');
+    }
 
     public string $dateRange = '7d';
 
@@ -52,6 +58,7 @@ class AiNewsroomDashboard extends Page
                     ? 'This will pause all automatic source scanning, AI writing, and auto-publishing until you turn it back on.'
                     : 'This will resume automatic source scanning, AI writing, and auto-publishing.')
                 ->action(function () use ($enabled) {
+                    abort_unless(PermissionMatrix::userCan('manage_ai'), 403);
                     AiNewsSetting::setEnabled(! $enabled);
 
                     Notification::make()
@@ -66,6 +73,7 @@ class AiNewsroomDashboard extends Page
                 ->color('success')
                 ->visible($enabled)
                 ->action(function (SourceMonitorService $monitor) {
+                    abort_unless(PermissionMatrix::userCan('manage_ai'), 403);
                     $sources = AiNewsSource::where('is_enabled', true)
                         ->where('publishing_mode', '!=', 'disabled')
                         ->get();

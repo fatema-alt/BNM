@@ -2,11 +2,15 @@
 
 namespace App\Services\Portal;
 
+use App\Services\AiNewsroom\UrlSecurityValidator;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 class VideoMetadataFetcher
 {
+    public function __construct(
+        private readonly ?UrlSecurityValidator $urlValidator = null,
+    ) {}
     /**
      * Detect platform and fetch title + thumbnail from a YouTube, Facebook, or TikTok URL.
      *
@@ -54,10 +58,11 @@ class VideoMetadataFetcher
             return ['platform' => $platform, 'title' => $title, 'thumbnail_url' => $thumbnail];
         }
 
-        // Facebook or other supported video URL: try OpenGraph meta tags safely
+        // Facebook or other supported video URL: try OpenGraph meta tags safely via SSRF-hardened client
         if (filter_var($url, FILTER_VALIDATE_URL) && Str::startsWith($url, ['https://', 'http://'])) {
             try {
-                $res = Http::timeout(6)->withHeaders(['User-Agent' => 'BNM-Portal/1.0'])->get($url);
+                $validator = $this->urlValidator ?? app(UrlSecurityValidator::class);
+                $res = $validator->safeHttpGet($url, ['User-Agent' => 'BNM-Portal/1.0'], 6, 2, 1_048_576);
                 if ($res->successful()) {
                     $html = $res->body();
                     if (preg_match('/<meta[^>]+property=["\']og:title["\'][^>]+content=["\']([^"\']+)["\']/i', $html, $m)) {

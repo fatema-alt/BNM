@@ -15,11 +15,16 @@
                         <tr>
                             <td class="px-4 py-3 font-medium">{{ $actionLabel }}</td>
                             @foreach (\App\Support\PermissionMatrix::ROLES as $roleKey => $roleLabel)
+                                @php
+                                    $isSuperAdmin = auth()->user()?->role === 'super_admin';
+                                    $isLockedForActor = ($roleKey === 'super_admin' && $actionKey === 'manage_users')
+                                        || (! $isSuperAdmin && (in_array($roleKey, ['super_admin', auth()->user()?->role], true) || in_array($actionKey, ['manage_users', 'manage_ai', 'manage_ads'], true)));
+                                @endphp
                                 <td class="px-4 py-3 text-center">
                                     <input type="checkbox"
                                            wire:model="matrix.{{ $roleKey }}.{{ $actionKey }}"
-                                           @disabled($roleKey === 'super_admin' && $actionKey === 'manage_users')
-                                           class="h-4 w-4 rounded border-gray-300 text-emerald-600">
+                                           @disabled($isLockedForActor)
+                                           class="h-4 w-4 rounded border-gray-300 text-emerald-600 disabled:opacity-50">
                                 </td>
                             @endforeach
                         </tr>

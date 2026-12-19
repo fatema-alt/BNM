@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Models\AiNewsSetting;
 use App\Models\ArticleViewStat;
+use App\Support\PermissionMatrix;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +24,11 @@ class AnalyticsDashboard extends Page
 
     protected static ?int $navigationSort = 2;
 
+    public static function canAccess(): bool
+    {
+        return PermissionMatrix::userCan('manage_ads');
+    }
+
     public string $ga4MeasurementId = '';
 
     public string $plausibleDomain = '';
@@ -35,6 +41,7 @@ class AnalyticsDashboard extends Page
 
     public function saveTracking(): void
     {
+        abort_unless(static::canAccess(), 403);
         AiNewsSetting::setValue('ga4_measurement_id', trim($this->ga4MeasurementId) ?: null);
         AiNewsSetting::setValue('plausible_domain', trim($this->plausibleDomain) ?: null);
 

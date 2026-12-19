@@ -11,40 +11,41 @@ class AiNewsSetting extends Model
 {
     protected $fillable = ['key', 'value'];
 
+    /** @var array<string, ?string>|null */
+    private static ?array $memoryCache = null;
+
+    public static function clearMemoryCache(): void
+    {
+        self::$memoryCache = null;
+        Cache::forget('bnm_settings:map');
+    }
+
     public static function isEnabled(): bool
     {
-        return Cache::remember('ai_newsroom_enabled', 60, function (): bool {
-            if (! Schema::hasTable('ai_news_settings')) {
-                return true;
-            }
+        $val = static::getValue('ai_newsroom_enabled');
 
-            $val = static::where('key', 'ai_newsroom_enabled')->value('value');
-
-            return $val === null ? true : $val === '1';
-        });
+        return $val === null ? true : $val === '1';
     }
 
     public static function setEnabled(bool $enabled): void
     {
-        if (Schema::hasTable('ai_news_settings')) {
-            static::updateOrCreate(
-                ['key' => 'ai_newsroom_enabled'],
-                ['value' => $enabled ? '1' : '0']
-            );
-        }
-
+        static::setValue('ai_newsroom_enabled', $enabled ? '1' : '0');
         Cache::forget('ai_newsroom_enabled');
     }
 
     public static function getValue(string $key, ?string $default = null): ?string
     {
-        return Cache::remember("bnm_setting:{$key}", 300, function () use ($key, $default): ?string {
-            if (! Schema::hasTable('ai_news_settings')) {
-                return $default;
-            }
+        if (self::$memoryCache === null) {
+            self::$memoryCache = Cache::remember('bnm_settings:map', 300, function (): array {
+                if (! Schema::hasTable('ai_news_settings')) {
+                    return [];
+                }
 
-            return static::where('key', $key)->value('value') ?? $default;
-        });
+                return static::query()->pluck('value', 'key')->all();
+            });
+        }
+
+        return self::$memoryCache[$key] ?? $default;
     }
 
     public static function setValue(string $key, ?string $value): void
@@ -54,6 +55,7 @@ class AiNewsSetting extends Model
         }
 
         Cache::forget("bnm_setting:{$key}");
+        static::clearMemoryCache();
     }
 
     public static function setEncrypted(string $key, ?string $value): void

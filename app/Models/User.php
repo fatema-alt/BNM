@@ -45,6 +45,57 @@ class User extends Authenticatable implements FilamentUser
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::creating(function (User $user) {
+            if (auth()->check() && auth()->user()?->role !== 'super_admin') {
+                abort_if(
+                    in_array($user->role, ['super_admin', 'chief_editor'], true),
+                    403,
+                    'Only Super Admin can assign privileged roles.'
+                );
+            }
+        });
+
+        static::updating(function (User $user) {
+            if (! $user->isDirty('role')) {
+                return;
+            }
+
+            if ($user->getOriginal('role') === 'super_admin' && $user->role !== 'super_admin') {
+                $otherSuperAdmins = static::where('role', 'super_admin')->where('id', '!=', $user->id)->exists();
+                abort_unless($otherSuperAdmins, 422, 'Cannot demote the last Super Admin.');
+            }
+
+            if (auth()->check()) {
+                $actor = auth()->user();
+                $actorRole = ((int) $actor?->id === (int) $user->id)
+                    ? $user->getOriginal('role')
+                    : $actor?->role;
+
+                if ($actorRole !== 'super_admin') {
+                    abort_if(
+                        (int) $actor?->id === (int) $user->id,
+                        403,
+                        'You cannot change your own role.'
+                    );
+                    abort_if(
+                        in_array($user->role, ['super_admin', 'chief_editor'], true),
+                        403,
+                        'Only Super Admin can assign privileged roles.'
+                    );
+                }
+            }
+        });
+
+        static::deleting(function (User $user) {
+            if ($user->role === 'super_admin') {
+                $otherSuperAdmins = static::where('role', 'super_admin')->where('id', '!=', $user->id)->exists();
+                abort_unless($otherSuperAdmins, 422, 'Cannot delete the last Super Admin.');
+            }
+        });
+    }
+
     public function requiresTwoFactor(): bool
     {
         return in_array($this->role, ['super_admin', 'chief_editor'], true);

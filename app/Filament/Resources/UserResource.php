@@ -4,11 +4,13 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\UserResource\Pages;
 use App\Models\User;
+use App\Support\PermissionMatrix;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class UserResource extends Resource
 {
@@ -24,7 +26,44 @@ class UserResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return \App\Support\PermissionMatrix::userCan('manage_users');
+        return PermissionMatrix::userCan('manage_users');
+    }
+
+    public static function canView(Model $record): bool
+    {
+        return PermissionMatrix::userCan('manage_users');
+    }
+
+    public static function canCreate(): bool
+    {
+        return PermissionMatrix::userCan('manage_users');
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        if (! PermissionMatrix::userCan('manage_users')) {
+            return false;
+        }
+
+        return auth()->user()?->role === 'super_admin' || $record->role !== 'super_admin';
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        if (! PermissionMatrix::userCan('manage_users') || (int) $record->id === (int) auth()->id()) {
+            return false;
+        }
+
+        if ($record->role === 'super_admin' && User::where('role', 'super_admin')->count() <= 1) {
+            return false;
+        }
+
+        return auth()->user()?->role === 'super_admin' || $record->role !== 'super_admin';
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return PermissionMatrix::userCan('manage_users') && auth()->user()?->role === 'super_admin';
     }
 
     public static function form(Form $form): Form
@@ -34,12 +73,19 @@ class UserResource extends Resource
             Forms\Components\TextInput::make('name_bn')->label('Full Name (Bangla)')->maxLength(150),
             Forms\Components\TextInput::make('email')->email()->required()->unique(ignoreRecord: true),
             Forms\Components\Select::make('role')
-                ->options([
-                    'super_admin' => 'Super Admin',
-                    'chief_editor' => 'Chief Editor',
-                    'sub_editor' => 'Sub-Editor',
-                    'reporter' => 'Reporter',
-                ])
+                ->options(fn (): array => auth()->user()?->role === 'super_admin'
+                    ? [
+                        'super_admin' => 'Super Admin',
+                        'chief_editor' => 'Chief Editor',
+                        'sub_editor' => 'Sub-Editor',
+                        'reporter' => 'Reporter',
+                    ]
+                    : [
+                        'sub_editor' => 'Sub-Editor',
+                        'reporter' => 'Reporter',
+                    ])
+                ->disabled(fn (?User $record): bool => $record !== null && (int) $record->id === (int) auth()->id())
+                ->dehydrated(fn (?User $record): bool => $record === null || (int) $record->id !== (int) auth()->id())
                 ->default('reporter')
                 ->required(),
             Forms\Components\TextInput::make('password')

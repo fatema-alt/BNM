@@ -4,6 +4,8 @@ namespace App\Filament\Resources\NewsletterSubscriberResource\Pages;
 
 use App\Filament\Resources\NewsletterSubscriberResource;
 use App\Models\AiNewsSetting;
+use App\Models\NewsletterCampaign;
+use App\Models\NewsletterSubscriber;
 use App\Services\Portal\NewsletterDigestService;
 use Filament\Actions;
 use Filament\Forms;
@@ -13,6 +15,18 @@ use Filament\Resources\Pages\ManageRecords;
 class ManageNewsletterSubscribers extends ManageRecords
 {
     protected static string $resource = NewsletterSubscriberResource::class;
+
+    public function getSubheading(): ?string
+    {
+        $total = NewsletterSubscriber::count();
+        $active = NewsletterSubscriber::where('status', 'active')->count();
+        $pending = NewsletterSubscriber::where('status', 'pending')->count();
+        $unsub = NewsletterSubscriber::where('status', 'unsubscribed')->count();
+        $bounced = NewsletterSubscriber::whereIn('status', ['bounced', 'suppressed'])->count();
+        $campaignsSent = NewsletterCampaign::where('status', 'sent')->count();
+
+        return "Total: {$total} · Active: {$active} · Pending: {$pending} · Unsubscribed: {$unsub} · Bounced/Suppressed: {$bounced} · Campaigns Sent: {$campaignsSent}";
+    }
 
     protected function getHeaderActions(): array
     {

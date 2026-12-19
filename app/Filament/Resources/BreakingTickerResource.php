@@ -92,7 +92,9 @@ class BreakingTickerResource extends Resource
                     ->icon('heroicon-o-bell-alert')
                     ->color('danger')
                     ->requiresConfirmation()
+                    ->visible(fn (): bool => PermissionMatrix::userCan('manage_breaking'))
                     ->action(function (BreakingTicker $record) {
+                        abort_unless(PermissionMatrix::userCan('manage_breaking'), 403);
                         if ($record->article) {
                             $sent = app(\App\Services\Distribution\OneSignalService::class)->sendArticleNotification($record->article, force: true);
                         } else {

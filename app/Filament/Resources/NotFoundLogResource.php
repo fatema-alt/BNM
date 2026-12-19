@@ -5,11 +5,13 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\NotFoundLogResource\Pages;
 use App\Models\NotFoundLog;
 use App\Models\RedirectRule;
+use App\Support\PermissionMatrix;
 use Filament\Forms;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class NotFoundLogResource extends Resource
 {
@@ -23,9 +25,34 @@ class NotFoundLogResource extends Resource
 
     protected static ?int $navigationSort = 9;
 
+    public static function canViewAny(): bool
+    {
+        return PermissionMatrix::userCan('manage_ads');
+    }
+
+    public static function canView(Model $record): bool
+    {
+        return PermissionMatrix::userCan('manage_ads');
+    }
+
     public static function canCreate(): bool
     {
         return false;
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return PermissionMatrix::userCan('manage_ads');
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return PermissionMatrix::userCan('manage_ads');
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return PermissionMatrix::userCan('manage_ads');
     }
 
     public static function table(Table $table): Table

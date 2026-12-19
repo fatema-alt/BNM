@@ -33,7 +33,11 @@ class AiNewsProviderConfigResource extends Resource
             Forms\Components\TextInput::make('name')->required(),
             Forms\Components\Select::make('capability')->options(['text' => 'Text Generation', 'image' => 'Image Generation'])->required(),
             Forms\Components\Select::make('provider')->options(['openai' => 'OpenAI', 'gemini' => 'Google Gemini', 'mock' => 'Mock (Testing / Offline)'])->required(),
-            Forms\Components\TextInput::make('api_key')->password()->revealable()->dehydrated(fn ($state) => filled($state)),
+            Forms\Components\TextInput::make('api_key')
+                ->password()
+                ->formatStateUsing(fn () => null)
+                ->placeholder('Leave blank to keep existing key')
+                ->dehydrated(fn ($state) => filled($state)),
             Forms\Components\TextInput::make('model')->required()->placeholder('gpt-4o-mini / gemini-2.5-flash / dall-e-3'),
             Forms\Components\TextInput::make('temperature')->numeric()->default(0.30),
             Forms\Components\TextInput::make('max_tokens')->numeric()->default(2000),

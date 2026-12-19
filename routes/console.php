@@ -14,6 +14,24 @@ Schedule::command('ai-newsroom:scan-sources')
     ->withoutOverlapping()
     ->runInBackground();
 
+Schedule::command('articles:publish-scheduled')
+    ->everyMinute()
+    ->withoutOverlapping()
+    ->onOneServer()
+    ->runInBackground();
+
+Schedule::command('social:dispatch-scheduled')
+    ->everyMinute()
+    ->withoutOverlapping()
+    ->onOneServer()
+    ->runInBackground();
+
+Schedule::command('newsletter:dispatch-campaigns')
+    ->everyMinute()
+    ->withoutOverlapping()
+    ->onOneServer()
+    ->runInBackground();
+
 Schedule::call(function () {
     AiNewsProviderConfig::query()->update(['current_month_spend_usd' => 0]);
 })->monthlyOn(1, '00:05');

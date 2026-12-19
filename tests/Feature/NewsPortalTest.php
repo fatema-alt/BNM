@@ -466,6 +466,10 @@ class NewsPortalTest extends TestCase
         ])->assertRedirect();
 
         $this->assertDatabaseHas('newsletter_subscribers', ['email' => 'reader@example.com']);
+        \App\Models\NewsletterSubscriber::where('email', 'reader@example.com')->update([
+            'status' => 'active',
+            'verified_at' => now(),
+        ]);
 
         $digest = app(\App\Services\Portal\NewsletterDigestService::class)->sendDailyDigest('bn');
         $this->assertGreaterThanOrEqual(1, $digest['sent']);

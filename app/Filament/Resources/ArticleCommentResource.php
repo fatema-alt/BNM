@@ -27,6 +27,26 @@ class ArticleCommentResource extends Resource
         return PermissionMatrix::userCan('edit_all_articles') || PermissionMatrix::userCan('publish_article');
     }
 
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
+    public static function canEdit(\Illuminate\Database\Eloquent\Model $record): bool
+    {
+        return static::canViewAny();
+    }
+
+    public static function canDelete(\Illuminate\Database\Eloquent\Model $record): bool
+    {
+        return PermissionMatrix::userCan('delete_article') || static::canViewAny();
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return static::canViewAny();
+    }
+
     public static function getNavigationBadge(): ?string
     {
         if (! Schema::hasTable('article_comments')) {

@@ -26,6 +26,18 @@
 
         <div>
             <label class="mb-1 block text-sm font-semibold text-gray-700 dark:text-gray-200">
+                Meta (Facebook) Pixel ID
+            </label>
+            <input type="text" wire:model="metaPixelId"
+                   placeholder="e.g. 123456789012345"
+                   class="w-full rounded-lg border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-800">
+            <p class="mt-1 text-xs text-gray-500">
+                Fires Meta Pixel <code>PageView</code> across the site and <code>Lead</code> / <code>ViewContent</code> events on the Free Business Promo landing page for ad retargeting.
+            </p>
+        </div>
+
+        <div>
+            <label class="mb-1 block text-sm font-semibold text-gray-700 dark:text-gray-200">
                 ads.txt Content (served at /ads.txt)
             </label>
             <textarea rows="4" wire:model="adsTxtContent"

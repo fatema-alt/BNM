@@ -4,11 +4,13 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\NewsletterSubscriberResource\Pages;
 use App\Models\NewsletterSubscriber;
+use App\Support\PermissionMatrix;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class NewsletterSubscriberResource extends Resource
 {
@@ -22,12 +24,43 @@ class NewsletterSubscriberResource extends Resource
 
     protected static ?int $navigationSort = 6;
 
+    public static function canViewAny(): bool
+    {
+        return PermissionMatrix::userCan('manage_ads');
+    }
+
+    public static function canView(Model $record): bool
+    {
+        return PermissionMatrix::userCan('manage_ads');
+    }
+
+    public static function canCreate(): bool
+    {
+        return PermissionMatrix::userCan('manage_ads');
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return PermissionMatrix::userCan('manage_ads');
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return PermissionMatrix::userCan('manage_ads');
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return PermissionMatrix::userCan('manage_ads');
+    }
+
     public static function form(Form $form): Form
     {
         return $form->schema([
             Forms\Components\TextInput::make('email')->email()->required()->unique(ignoreRecord: true),
             Forms\Components\Select::make('locale')->options(['bn' => 'Bangla', 'en' => 'English'])->default('bn'),
-            Forms\Components\Select::make('status')->options(['active' => 'Active', 'unsubscribed' => 'Unsubscribed'])->default('active'),
+            Forms\Components\Select::make('status')->options(NewsletterSubscriber::STATUSES)->default('pending')->required(),
+            Forms\Components\TextInput::make('source')->default('admin_import')->maxLength(40),
         ]);
     }
 
@@ -38,8 +71,20 @@ class NewsletterSubscriberResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('email')->searchable(),
                 Tables\Columns\TextColumn::make('locale')->badge(),
-                Tables\Columns\TextColumn::make('status')->badge()->color(fn (string $state) => $state === 'active' ? 'success' : 'gray'),
+                Tables\Columns\TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
+                    'active' => 'success',
+                    'pending' => 'warning',
+                    'bounced', 'suppressed' => 'danger',
+                    default => 'gray',
+                }),
+                Tables\Columns\TextColumn::make('source')->badge(),
+                Tables\Columns\TextColumn::make('verified_at')->since()->placeholder('Unverified'),
+                Tables\Columns\TextColumn::make('unsubscribed_at')->since()->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('subscribed_at')->since(),
+            ])
+            ->filters([
+                Tables\Filters\SelectFilter::make('status')->options(NewsletterSubscriber::STATUSES),
+                Tables\Filters\SelectFilter::make('locale')->options(['bn' => 'Bangla', 'en' => 'English']),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),
