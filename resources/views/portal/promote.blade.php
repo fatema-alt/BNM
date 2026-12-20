@@ -493,7 +493,7 @@
                         <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                             <div class="grid gap-1.5">
                                 <label for="owner_name" class="text-[11px] font-bold text-[#34423a] dark:text-slate-200">
-                                    {{ $isBn ? 'আপনার নাম (মালিক / প্রতিনিধি)' : 'Owner / Representative Name' }} <span class="text-[#d24b4b]">*</span>
+                                    {{ $isBn ? 'আপনার নাম ( মালিক / প্রতিনিধি )' : 'Owner / Representative Name' }} <span class="text-[#d24b4b]">*</span>
                                 </label>
                                 <input type="text" id="owner_name" name="owner_name" value="{{ old('owner_name') }}" required
                                        placeholder="{{ $isBn ? 'যেমন: তানভীর আহমেদ' : 'e.g. Tanvir Ahmed' }}"
