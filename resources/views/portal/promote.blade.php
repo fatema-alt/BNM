@@ -563,32 +563,6 @@
                             </div>
 
                             <div class="grid gap-1.5">
-                                <label for="monthly_revenue_range" class="text-[11px] font-bold text-[#34423a] dark:text-slate-200">
-                                    {{ $isBn ? 'ব্যবসার বর্তমান পর্যায়' : 'Business Stage' }}
-                                </label>
-                                <select id="monthly_revenue_range" name="monthly_revenue_range"
-                                        class="w-full rounded-[9px] border border-[#dfe8e2] bg-white px-3 py-2.5 text-[12px] text-[#17231d] focus:border-[#63ae80] focus:outline-none focus:ring-2 focus:ring-[#087447]/10 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
-                                    <option value="">{{ $isBn ? 'নির্বাচন করুন (ঐচ্ছিক)' : 'Select (optional)' }}</option>
-                                    @foreach ($revenues as $key => $label)
-                                        <option value="{{ $key }}" @selected(old('monthly_revenue_range') === $key)>{{ $label }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-
-                            <div class="grid gap-1.5">
-                                <label for="promotion_goal" class="text-[11px] font-bold text-[#34423a] dark:text-slate-200">
-                                    {{ $isBn ? 'প্রমোশনের মূল লক্ষ্য' : 'Main Promotion Goal' }}
-                                </label>
-                                <select id="promotion_goal" name="promotion_goal"
-                                        class="w-full rounded-[9px] border border-[#dfe8e2] bg-white px-3 py-2.5 text-[12px] text-[#17231d] focus:border-[#63ae80] focus:outline-none focus:ring-2 focus:ring-[#087447]/10 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
-                                    <option value="">{{ $isBn ? 'নির্বাচন করুন (ঐচ্ছিক)' : 'Select (optional)' }}</option>
-                                    @foreach ($goals as $key => $label)
-                                        <option value="{{ $key }}" @selected(old('promotion_goal') === $key)>{{ $label }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-
-                            <div class="grid gap-1.5">
                                 <label for="facebook_page_url" class="text-[11px] font-bold text-[#34423a] dark:text-slate-200">
                                     {{ $isBn ? 'ফেসবুক পেজ লিংক' : 'Facebook Page Link' }}
                                 </label>
