@@ -701,7 +701,7 @@ PROMPT;
                 'is_featured' => false,
                 'is_ai_generated' => false,
                 'ai_image_metadata' => $imageOutcome['metadata'],
-                'published_at' => $isAutoPublish ? ($sourceArticle->source_published_at ?? now()) : null,
+                'published_at' => $isAutoPublish ? now() : null,
             ]);
 
             $seoFields = $this->seoGenerator->buildSeoFields([

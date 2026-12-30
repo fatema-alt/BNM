@@ -158,7 +158,14 @@ class FeedParserService
             }
 
             $imageUrl = trim((string) ($row['image_url'] ?? $row['urlToImage'] ?? $row['image'] ?? $row['thumbnail'] ?? ''));
-            if ($imageUrl !== '' && ! filter_var($imageUrl, FILTER_VALIDATE_URL)) {
+            if (
+                $imageUrl !== ''
+                && (
+                    ! filter_var($imageUrl, FILTER_VALIDATE_URL)
+                    || str_contains($imageUrl, 'https//')
+                    || str_contains($imageUrl, 'http//')
+                )
+            ) {
                 $imageUrl = '';
             }
 
