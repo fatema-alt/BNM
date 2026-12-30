@@ -142,10 +142,10 @@ class AiNewsSourceResource extends Resource
                     ->icon('heroicon-o-arrow-path')
                     ->color('success')
                     ->action(function (AiNewsSource $record, SourceMonitorService $monitor) {
-                        $scan = $monitor->scanSource($record, dispatchInline: true);
+                        $scan = $monitor->scanSource($record, dispatchInline: false);
                         Notification::make()
                             ->title("Scan {$scan->status}")
-                            ->body("Found {$scan->items_found}, New {$scan->new_items}, Duplicates {$scan->duplicates_skipped}")
+                            ->body("Found {$scan->items_found}, New {$scan->new_items} (queued for publishing), Duplicates {$scan->duplicates_skipped}")
                             ->send();
                     }),
                 Tables\Actions\EditAction::make(),

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Jobs\ScanNewsSourceJob;
 use App\Models\AiNewsApiUsage;
 use App\Models\AiNewsExceptionQueue;
 use App\Models\AiNewsGenerationLog;
@@ -72,7 +73,7 @@ class AiNewsroomDashboard extends Page
                 ->icon('heroicon-o-arrow-path')
                 ->color('success')
                 ->visible($enabled)
-                ->action(function (SourceMonitorService $monitor) {
+                ->action(function () {
                     abort_unless(PermissionMatrix::userCan('manage_ai'), 403);
                     $sources = AiNewsSource::where('is_enabled', true)
                         ->where('publishing_mode', '!=', 'disabled')
@@ -80,12 +81,13 @@ class AiNewsroomDashboard extends Page
 
                     $count = 0;
                     foreach ($sources as $source) {
-                        $monitor->scanSource($source, dispatchInline: true);
+                        ScanNewsSourceJob::dispatch($source->id);
                         $count++;
                     }
 
                     Notification::make()
-                        ->title("Scanned {$count} active source(s)")
+                        ->title("Queued {$count} active source(s) for scanning")
+                        ->body('Articles will appear shortly as the queue worker processes them.')
                         ->success()
                         ->send();
                 }),
