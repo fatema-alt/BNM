@@ -118,7 +118,8 @@
                 </button>
 
                 <a href="{{ $switchUrl ?? ($locale === 'bn' ? route('en.home') : route('bn.home')) }}"
-                   class="inline-flex min-h-[42px] items-center rounded-full border border-[#d5ddd9] bg-white px-4 text-sm font-semibold text-[#14181b] hover:border-[#0a6b3d] hover:text-[#0a6b3d] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+                   translate="no"
+                   class="notranslate inline-flex min-h-[42px] items-center rounded-full border border-[#d5ddd9] bg-white px-4 text-sm font-semibold text-[#14181b] hover:border-[#0a6b3d] hover:text-[#0a6b3d] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
                     {{ $locale === 'bn' ? 'Eng' : 'বাংলা' }}
                 </a>
 
@@ -272,6 +273,28 @@
             </div>
         </div>
     </footer>
+
+    <div id="google_translate_element" class="hidden" aria-hidden="true"></div>
+    <script>
+        (function () {
+            var targetLang = @js($locale === 'en' ? 'en' : 'bn');
+            var cookieValue = '/auto/' + targetLang;
+            document.cookie = 'googtrans=' + cookieValue + '; path=/';
+            if (location.hostname && location.hostname.indexOf('.') !== -1) {
+                document.cookie = 'googtrans=' + cookieValue + '; path=/; domain=.' + location.hostname;
+            }
+        })();
+        function googleTranslateElementInit() {
+            if (window.google && google.translate && google.translate.TranslateElement) {
+                new google.translate.TranslateElement({
+                    pageLanguage: 'auto',
+                    includedLanguages: 'en,bn',
+                    autoDisplay: false
+                }, 'google_translate_element');
+            }
+        }
+    </script>
+    <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" defer></script>
 
     @livewireScripts
     @stack('scripts')

@@ -22,8 +22,7 @@ class RankedFeedWidget extends Component
     public function getStoriesProperty(): Collection
     {
         $query = Article::with('category')
-            ->published()
-            ->forLocale($this->locale);
+            ->published();
 
         return match ($this->activeTab) {
             'latest' => $query->latest('published_at')->limit(5)->get(),

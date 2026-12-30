@@ -64,7 +64,6 @@ class PortalController extends Controller
         $data = Cache::remember("portal:home:{$locale}", 180, function () use ($locale): array {
             $slots = HomepageSlot::with(['article.category', 'article.author', 'article.mediaItem'])
                 ->active()
-                ->where('locale', $locale)
                 ->orderBy('position')
                 ->get()
                 ->filter(fn (HomepageSlot $slot) => $slot->article && $slot->article->status === 'published')
@@ -72,7 +71,6 @@ class PortalController extends Controller
 
             $latestPool = Article::with(['category', 'author', 'mediaItem'])
                 ->published()
-                ->forLocale($locale)
                 ->latest('published_at')
                 ->limit(24)
                 ->get();
@@ -91,7 +89,6 @@ class PortalController extends Controller
 
             $videoPool = Article::with(['category', 'author', 'mediaItem'])
                 ->published()
-                ->forLocale($locale)
                 ->whereIn('article_type', ['video', 'reel'])
                 ->latest('published_at')
                 ->limit(6)
@@ -102,7 +99,6 @@ class PortalController extends Controller
 
             $breakingStories = Article::with(['category', 'mediaItem'])
                 ->published()
-                ->forLocale($locale)
                 ->where('is_breaking', true)
                 ->latest('published_at')
                 ->limit(5)
@@ -136,12 +132,11 @@ class PortalController extends Controller
                 ->get();
 
             $verticalSections = $verticalCategories
-                ->map(function (Category $category) use ($locale) {
+                ->map(function (Category $category) {
                     $category->setRelation(
                         'articles',
                         Article::with(['category', 'author', 'mediaItem'])
                             ->published()
-                            ->forLocale($locale)
                             ->where('category_id', $category->id)
                             ->latest('published_at')
                             ->limit(4)
@@ -154,7 +149,6 @@ class PortalController extends Controller
 
             $mostRead = Article::with(['category', 'author', 'mediaItem'])
                 ->published()
-                ->forLocale($locale)
                 ->orderByDesc('views_count')
                 ->limit(6)
                 ->get(self::CARD_COLUMNS);
@@ -163,7 +157,6 @@ class PortalController extends Controller
                 ? Article::with(['category', 'author', 'mediaItem'])
                     ->withCount(['comments as approved_comments_count' => fn ($q) => $q->where('status', 'approved')])
                     ->published()
-                    ->forLocale($locale)
                     ->orderByDesc('approved_comments_count')
                     ->orderByDesc('views_count')
                     ->limit(6)
@@ -215,7 +208,6 @@ class PortalController extends Controller
 
         $articles = Article::with(['category', 'author'])
             ->published()
-            ->forLocale($locale)
             ->latest('published_at')
             ->paginate(16);
 
@@ -238,10 +230,9 @@ class PortalController extends Controller
         $page = max(1, $request->integer('page', 1));
         $v = PortalCacheService::articleVersion();
 
-        $articles = Cache::remember("portal:category:{$category->id}:{$locale}:v{$v}:p{$page}", 300, function () use ($category, $locale) {
+        $articles = Cache::remember("portal:category:{$category->id}:all:v{$v}:p{$page}", 300, function () use ($category) {
             return Article::with(['category', 'author', 'mediaItem'])
                 ->published()
-                ->forLocale($locale)
                 ->where('category_id', $category->id)
                 ->latest('published_at')
                 ->paginate(16, self::CARD_COLUMNS);
@@ -274,7 +265,6 @@ class PortalController extends Controller
         $articles = $tag->articles()
             ->with(['category', 'author'])
             ->published()
-            ->forLocale($locale)
             ->latest('published_at')
             ->paginate(16);
 
@@ -303,7 +293,6 @@ class PortalController extends Controller
 
         $articles = Article::with(['category', 'author', 'mediaItem'])
             ->published()
-            ->forLocale($locale)
             ->when($query !== '', function ($builder) use ($query) {
                 if (DB::getDriverName() === 'mysql' && mb_strlen($query) >= 3) {
                     $boolean = collect(preg_split('/\s+/u', $query, -1, PREG_SPLIT_NO_EMPTY))
@@ -367,7 +356,6 @@ class PortalController extends Controller
 
             $related = Article::with(['category', 'author', 'mediaItem'])
                 ->published()
-                ->forLocale($articleLocale)
                 ->where('id', '!=', $article->id)
                 ->where('category_id', $article->category_id)
                 ->latest('published_at')
@@ -376,7 +364,6 @@ class PortalController extends Controller
 
             $sidebarStories = Article::with(['category', 'mediaItem'])
                 ->published()
-                ->forLocale($articleLocale)
                 ->where('id', '!=', $article->id)
                 ->latest('published_at')
                 ->limit(5)
@@ -666,7 +653,6 @@ class PortalController extends Controller
         $articles = $topic->articles()
             ->with(['category', 'author'])
             ->published()
-            ->forLocale($locale)
             ->latest('published_at')
             ->paginate(16);
 

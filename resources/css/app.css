@@ -39,3 +39,14 @@
 .article-prose h3 {
     font-size: 1.25em;
 }
+
+.goog-te-banner-frame.skiptranslate,
+iframe.skiptranslate,
+#goog-gt-tt,
+.goog-te-balloon-frame {
+    display: none !important;
+}
+
+body {
+    top: 0 !important;
+}
