@@ -642,7 +642,12 @@ PROMPT;
         $externalImage = trim((string) ($metadata['image_url'] ?? ''));
 
         $jobRecord->update(['current_step' => 'image_generation']);
-        if ($externalImage !== '' && filter_var($externalImage, FILTER_VALIDATE_URL)) {
+        $hasValidExternalImage = $externalImage !== ''
+            && filter_var($externalImage, FILTER_VALIDATE_URL)
+            && ! str_contains($externalImage, 'https//')
+            && ! str_contains($externalImage, 'http//');
+
+        if ($hasValidExternalImage) {
             $imageOutcome = [
                 'media_item_id' => null,
                 'path' => $externalImage,
@@ -651,6 +656,11 @@ PROMPT;
                 'metadata' => ['ai_generated' => false, 'source_image' => $externalImage],
             ];
             $photoCreditType = 'Agency';
+        } elseif (! $source->generate_images) {
+            $sourceArticle->update(['status' => 'skipped_no_image']);
+            $jobRecord->update(['current_step' => 'image_generation', 'status' => 'skipped', 'finished_at' => now()]);
+
+            return;
         } else {
             $imageOutcome = $this->generateEditorialImage($sourceArticle, ['headline' => $headline, 'image_alt' => $headline]);
             $photoCreditType = 'Illustration';
