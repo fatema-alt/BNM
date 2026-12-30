@@ -142,7 +142,8 @@ class AiNewsSourceResource extends Resource
                     ->icon('heroicon-o-arrow-path')
                     ->color('success')
                     ->action(function (AiNewsSource $record, SourceMonitorService $monitor) {
-                        $scan = $monitor->scanSource($record, dispatchInline: false);
+                        $inline = $record->writing_style === 'direct_feed';
+                        $scan = $monitor->scanSource($record, dispatchInline: $inline);
                         if ($scan->status === 'failed') {
                             Notification::make()
                                 ->title('Scan failed')
@@ -153,9 +154,10 @@ class AiNewsSourceResource extends Resource
                             return;
                         }
 
+                        $suffix = $inline ? 'published' : 'queued for publishing';
                         Notification::make()
                             ->title("Scan {$scan->status}")
-                            ->body("Found {$scan->items_found}, New {$scan->new_items} (queued for publishing), Duplicates {$scan->duplicates_skipped}")
+                            ->body("Found {$scan->items_found}, New {$scan->new_items} ({$suffix}), Duplicates {$scan->duplicates_skipped}")
                             ->success()
                             ->send();
                     }),
