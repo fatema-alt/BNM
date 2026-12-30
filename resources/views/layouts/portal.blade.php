@@ -83,17 +83,10 @@
     {{-- Main Brand & Search Header --}}
     <header class="bg-white dark:bg-slate-950">
         <div class="mx-auto flex max-w-[1200px] flex-wrap items-center gap-4 px-5 pb-3 pt-4">
-            <a href="{{ $locale === 'en' ? route('en.home') : route('bn.home') }}" class="flex items-center gap-3">
-                <img src="{{ \App\Support\SiteConfig::logoLight() }}" alt="{{ \App\Support\SiteConfig::name($locale) }}" class="h-13 w-13 rounded-xl border border-[#e3e8e5] bg-white object-contain p-0.5 shadow-sm dark:hidden">
-                <img src="{{ \App\Support\SiteConfig::logoDark() }}" alt="{{ \App\Support\SiteConfig::name($locale) }}" class="hidden h-13 w-13 rounded-xl border border-slate-700 bg-slate-900 object-contain p-0.5 shadow-sm dark:block">
-                <div>
-                    <div class="text-xl font-bold leading-tight tracking-tight text-[#0a6b3d] sm:text-2xl dark:text-emerald-400">
-                        {{ \App\Support\SiteConfig::name($locale) }}
-                    </div>
-                    <div class="text-xs text-[#5b6670] dark:text-slate-400">
-                        {{ \App\Support\SiteConfig::tagline($locale) }}
-                    </div>
-                </div>
+            <a href="{{ $locale === 'en' ? route('en.home') : route('bn.home') }}" translate="no" class="notranslate flex items-center">
+                <img src="{{ asset('images/bnm-navbar-logo.png') }}"
+                     alt="{{ \App\Support\SiteConfig::name($locale) }}"
+                     class="h-11 w-auto object-contain sm:h-12 dark:rounded-lg dark:bg-white dark:px-2 dark:py-1">
             </a>
 
             <div class="flex-1"></div>
