@@ -1,6 +1,6 @@
 <x-filament-panels::page>
     <style>
-        .bnm-dash { display: flex; flex-direction: column; gap: 22px; font-family: Inter, "Hind Siliguri", system-ui, sans-serif; }
+        .bnm-dash { display: flex; flex-direction: column; gap: 22px; font-family: Inter, "Noto Sans Bengali", system-ui, sans-serif; }
         .bnm-dash-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
         .bnm-dash-title { margin: 0; font-size: 26px; font-weight: 700; color: #f4f4f5; letter-spacing: -0.02em; }
         .bnm-dash-sub { margin-top: 4px; font-size: 13px; color: #a1a1aa; }

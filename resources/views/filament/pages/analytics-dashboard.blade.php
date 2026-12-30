@@ -1,6 +1,6 @@
 <x-filament-panels::page>
     <style>
-        .bnm-ana { display: flex; flex-direction: column; gap: 20px; font-family: Inter, "Hind Siliguri", system-ui, sans-serif; }
+        .bnm-ana { display: flex; flex-direction: column; gap: 20px; font-family: Inter, "Noto Sans Bengali", system-ui, sans-serif; }
         .bnm-ana-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
         .bnm-ana-3 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
         @media (max-width: 900px) { .bnm-ana-2, .bnm-ana-3 { grid-template-columns: 1fr; } }

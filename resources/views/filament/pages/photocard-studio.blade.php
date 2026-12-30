@@ -2,7 +2,7 @@
     @vite('resources/js/photocard.js')
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&family=Noto+Sans+Bengali:wght@500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {{-- Controls --}}
@@ -82,7 +82,7 @@
 
             <div
                 id="bnm-photocard-canvas"
-                style="{{ $bgClass }} {{ $dimensions }} font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;"
+                style="{{ $bgClass }} {{ $dimensions }} font-family: 'Noto Sans Bengali', sans-serif;"
                 class="relative flex flex-col justify-between overflow-hidden rounded-none p-5 text-white shadow-2xl"
             >
                 {{-- Top Accent Strip --}}
