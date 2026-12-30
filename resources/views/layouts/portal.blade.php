@@ -147,6 +147,10 @@
                         {{ $navCat->label($locale) }}
                     </a>
                 @endforeach
+                <a href="{{ $locale === 'en' ? route('en.promote') : route('bn.promote') }}"
+                   class="py-3.5 {{ request()->routeIs('*.promote') ? 'border-b-[3px] border-[#0a6b3d] text-[#0a6b3d] dark:text-emerald-400' : 'text-[#c8102e] hover:text-[#0a6b3d] dark:text-rose-400' }}">
+                    {{ $locale === 'bn' ? 'প্রমোশন' : 'Promote' }}
+                </a>
             </div>
         </nav>
     </header>
@@ -183,6 +187,10 @@
                                 <span>{{ $cat->label($locale) }}</span><span class="text-[#c8102e]">›</span>
                             </a>
                         @endforeach
+                        <a href="{{ $locale === 'en' ? route('en.promote') : route('bn.promote') }}"
+                           class="flex items-center justify-between rounded border border-gray-100 p-3 font-semibold text-[#c8102e] hover:border-[#0a6b3d] hover:text-[#0a6b3d] dark:border-slate-800 dark:text-rose-400">
+                            <span>{{ $locale === 'bn' ? 'বিজনেস প্রমোশন' : 'Promote' }}</span><span class="text-[#c8102e]">›</span>
+                        </a>
                     </div>
                 </div>
 
