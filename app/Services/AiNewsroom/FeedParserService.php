@@ -183,20 +183,29 @@ class FeedParserService
 
     protected function extractXmlImageUrl(\SimpleXMLElement $entry): string
     {
-        if (isset($entry->enclosure['url'])) {
-            $type = strtolower((string) ($entry->enclosure['type'] ?? 'image/'));
-            $url = trim((string) $entry->enclosure['url']);
+        if (isset($entry->enclosure)) {
+            $attrs = $entry->enclosure->attributes();
+            $type = strtolower((string) ($attrs->type ?? 'image/'));
+            $url = trim((string) ($attrs->url ?? ''));
             if ($url !== '' && (str_starts_with($type, 'image/') || preg_match('/\.(jpe?g|png|webp|gif)(\?|$)/i', $url))) {
                 return $url;
             }
         }
 
-        $media = $entry->children('http://search.yahoo.com/mrss/');
-        if (isset($media->content['url'])) {
-            return trim((string) $media->content['url']);
-        }
-        if (isset($media->thumbnail['url'])) {
-            return trim((string) $media->thumbnail['url']);
+        foreach (['http://search.yahoo.com/mrss/', 'https://search.yahoo.com/mrss/'] as $ns) {
+            $media = $entry->children($ns);
+            if (isset($media->content)) {
+                $url = trim((string) ($media->content->attributes()->url ?? ''));
+                if ($url !== '') {
+                    return $url;
+                }
+            }
+            if (isset($media->thumbnail)) {
+                $url = trim((string) ($media->thumbnail->attributes()->url ?? ''));
+                if ($url !== '') {
+                    return $url;
+                }
+            }
         }
 
         return '';
