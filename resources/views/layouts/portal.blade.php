@@ -86,7 +86,10 @@
             <a href="{{ $locale === 'en' ? route('en.home') : route('bn.home') }}" translate="no" class="notranslate flex items-center">
                 <img src="{{ asset('images/bnm-navbar-logo.png') }}"
                      alt="{{ \App\Support\SiteConfig::name($locale) }}"
-                     class="h-11 w-auto object-contain sm:h-12 dark:rounded-lg dark:bg-white dark:px-2 dark:py-1">
+                     class="h-11 w-auto object-contain sm:h-12 dark:hidden">
+                <img src="{{ asset('images/bnm-navbar-logo-dark.png') }}"
+                     alt="{{ \App\Support\SiteConfig::name($locale) }}"
+                     class="hidden h-11 w-auto object-contain sm:h-12 dark:block">
             </a>
 
             <div class="flex-1"></div>
