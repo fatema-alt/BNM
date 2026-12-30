@@ -8,9 +8,13 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('ai_news_source_articles', function (Blueprint $table) {
-            $table->dropIndex(['canonical_url']);
-        });
+        try {
+            Schema::table('ai_news_source_articles', function (Blueprint $table) {
+                $table->dropIndex(['canonical_url']);
+            });
+        } catch (\Throwable) {
+            // Index may already be absent on some installations.
+        }
 
         Schema::table('ai_news_source_articles', function (Blueprint $table) {
             $table->text('source_url')->change();

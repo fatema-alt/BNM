@@ -143,9 +143,20 @@ class AiNewsSourceResource extends Resource
                     ->color('success')
                     ->action(function (AiNewsSource $record, SourceMonitorService $monitor) {
                         $scan = $monitor->scanSource($record, dispatchInline: false);
+                        if ($scan->status === 'failed') {
+                            Notification::make()
+                                ->title('Scan failed')
+                                ->body((string) ($scan->error_message ?: 'Unknown error during scan.'))
+                                ->danger()
+                                ->send();
+
+                            return;
+                        }
+
                         Notification::make()
                             ->title("Scan {$scan->status}")
                             ->body("Found {$scan->items_found}, New {$scan->new_items} (queued for publishing), Duplicates {$scan->duplicates_skipped}")
+                            ->success()
                             ->send();
                     }),
                 Tables\Actions\EditAction::make(),
