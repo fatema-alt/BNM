@@ -47,7 +47,7 @@
                 </span>
                 @foreach ($trendingTags as $tag)
                     <a href="{{ $locale === 'en' ? route('en.tag', $tag->slug) : route('bn.tag', $tag->slug) }}"
-                       class="inline-flex min-h-[36px] items-center rounded-full border border-[#d5ddd9] bg-white px-3.5 text-xs font-medium text-[#14181b] transition hover:border-[#0a6b3d] hover:text-[#0a6b3d] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                       class="inline-flex min-h-[36px] items-center rounded-full border border-[#d5ddd9] bg-white px-4 text-[13px] font-semibold leading-normal text-[#14181b] transition hover:border-[#0a6b3d] hover:text-[#0a6b3d] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
                         {{ $tag->label($locale) }}
                     </a>
                 @endforeach
