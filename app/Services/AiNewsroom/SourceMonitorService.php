@@ -61,12 +61,9 @@ class SourceMonitorService
                 throw new \RuntimeException('No feed or API URL configured for source.');
             }
 
-            $headers = [];
-            if (filled($source->api_key)) {
-                $headers['Authorization'] = 'Bearer ' . $source->api_key;
-            }
+            ['url' => $requestUrl, 'headers' => $headers] = $this->prepareRequest($source, $targetUrl);
 
-            $response = $this->urlValidator->safeHttpGet($targetUrl, $headers, 15);
+            $response = $this->urlValidator->safeHttpGet($requestUrl, $headers, 15);
             if (! $response->successful()) {
                 throw new \RuntimeException('HTTP ' . $response->status() . ' returned by source.');
             }
@@ -136,24 +133,25 @@ class SourceMonitorService
         } catch (\Throwable $e) {
             $durationMs = (int) round((microtime(true) - $startedAt) * 1000);
             $failures = $source->consecutive_failures + 1;
+            $safeError = $this->redactSecret($e->getMessage(), $source->api_key);
 
             $source->update([
                 'last_scanned_at' => now(),
                 'consecutive_failures' => $failures,
-                'last_error' => Str::limit($e->getMessage(), 500),
+                'last_error' => Str::limit($safeError, 500),
             ]);
 
             $scan->update([
                 'status' => 'failed',
                 'duration_ms' => $durationMs,
-                'error_message' => Str::limit($e->getMessage(), 500),
+                'error_message' => Str::limit($safeError, 500),
                 'finished_at' => now(),
             ]);
 
             if ($failures >= 3) {
                 $this->notifier->notifyAdmins(
                     "Repeated Source Failure: {$source->name}",
-                    "Failed {$failures} consecutive scans. Last error: {$e->getMessage()}",
+                    "Failed {$failures} consecutive scans. Last error: {$safeError}",
                     'danger'
                 );
             }
@@ -162,5 +160,82 @@ class SourceMonitorService
         }
 
         return $scan;
+    }
+
+    /**
+     * Prepare URL and headers for free/licensed news APIs (query-param or header auth).
+     *
+     * @return array{url: string, headers: array<string, string>}
+     */
+    protected function prepareRequest(AiNewsSource $source, string $targetUrl): array
+    {
+        $headers = [];
+        $apiKey = trim((string) ($source->api_key ?? ''));
+
+        if ($apiKey === '') {
+            return ['url' => $targetUrl, 'headers' => $headers];
+        }
+
+        if (str_contains($targetUrl, '{API_KEY}')) {
+            return [
+                'url' => str_replace('{API_KEY}', urlencode($apiKey), $targetUrl),
+                'headers' => $headers,
+            ];
+        }
+
+        $host = strtolower((string) parse_url($targetUrl, PHP_URL_HOST));
+
+        if (str_ends_with($host, 'newsdata.io') || str_ends_with($host, 'gnews.io')) {
+            return [
+                'url' => $this->appendQueryParam($targetUrl, 'apikey', $apiKey),
+                'headers' => $headers,
+            ];
+        }
+
+        if (str_ends_with($host, 'mediastack.com')) {
+            return [
+                'url' => $this->appendQueryParam($targetUrl, 'access_key', $apiKey),
+                'headers' => $headers,
+            ];
+        }
+
+        if (str_ends_with($host, 'thenewsapi.com')) {
+            return [
+                'url' => $this->appendQueryParam($targetUrl, 'api_token', $apiKey),
+                'headers' => $headers,
+            ];
+        }
+
+        if (str_ends_with($host, 'newsapi.org')) {
+            $headers['X-Api-Key'] = $apiKey;
+
+            return ['url' => $targetUrl, 'headers' => $headers];
+        }
+
+        if (str_ends_with($host, 'worldnewsapi.com')) {
+            $headers['x-api-key'] = $apiKey;
+
+            return ['url' => $targetUrl, 'headers' => $headers];
+        }
+
+        $headers['Authorization'] = 'Bearer ' . $apiKey;
+
+        return ['url' => $targetUrl, 'headers' => $headers];
+    }
+
+    protected function appendQueryParam(string $url, string $key, string $value): string
+    {
+        $separator = str_contains($url, '?') ? '&' : '?';
+
+        return $url . $separator . urlencode($key) . '=' . urlencode($value);
+    }
+
+    protected function redactSecret(string $message, ?string $secret): string
+    {
+        if (blank($secret)) {
+            return $message;
+        }
+
+        return str_replace([$secret, urlencode($secret)], '[REDACTED]', $message);
     }
 }

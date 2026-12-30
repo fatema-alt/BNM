@@ -401,4 +401,102 @@ XML;
         AiNewsSetting::setEnabled(true);
         $this->assertTrue(AiNewsSetting::isEnabled());
     }
+
+    public function test_newsdata_and_gnews_apis_and_direct_feed_publish_bangla_and_english_articles(): void
+    {
+        Storage::fake('public');
+
+        $banglaSource = AiNewsSource::create([
+            'name' => 'NewsData.io Free API (বাংলা)',
+            'website_url' => 'https://newsdata.io',
+            'api_endpoint' => 'https://93.184.216.34/api/1/latest?country=bd&language=bn&apikey={API_KEY}',
+            'api_key' => 'free-newsdata-key',
+            'source_type' => 'news_api',
+            'language' => 'bn',
+            'target_language' => 'bn',
+            'country' => 'BD',
+            'permission_status' => 'licensed',
+            'publishing_mode' => 'full_auto',
+            'writing_style' => 'direct_feed',
+        ]);
+
+        $englishSource = AiNewsSource::create([
+            'name' => 'GNews.io Free API (English)',
+            'website_url' => 'https://gnews.io',
+            'api_endpoint' => 'https://93.184.216.34/api/v4/top-headlines?lang=en&country=bd&apikey={API_KEY}',
+            'api_key' => 'free-gnews-key',
+            'source_type' => 'news_api',
+            'language' => 'en',
+            'target_language' => 'en',
+            'country' => 'BD',
+            'permission_status' => 'licensed',
+            'publishing_mode' => 'full_auto',
+            'writing_style' => 'direct_feed',
+        ]);
+
+        Http::fake([
+            'https://93.184.216.34/api/1/latest*' => Http::response(json_encode([
+                'status' => 'success',
+                'results' => [[
+                    'article_id' => 'nd-bn-1',
+                    'title' => 'ঢাকায় নতুন মেট্রোরেল স্টেশন চালু হয়েছে',
+                    'link' => 'https://93.184.216.34/bn/metro-update',
+                    'description' => 'যাত্রীদের সুবিধার্থে নতুন স্টেশনটি আজ থেকে উন্মুক্ত করা হয়েছে।',
+                    'content' => 'রাজধানী ঢাকায় গণপরিবহন ব্যবস্থায় নতুন মাত্রা যোগ হলো।',
+                    'pubDate' => '2026-12-30 09:00:00',
+                    'image_url' => 'https://93.184.216.34/images/metro.jpg',
+                    'source_name' => 'Dhaka Post',
+                    'creator' => ['Staff Reporter'],
+                    'category' => ['bangladesh'],
+                ]],
+            ]), 200),
+            'https://93.184.216.34/api/v4/top-headlines*' => Http::response(json_encode([
+                'totalArticles' => 1,
+                'articles' => [[
+                    'title' => 'Bangladesh Export Growth Reaches New Quarterly High',
+                    'description' => 'Apparel and tech exports led steady growth in the latest quarter.',
+                    'content' => 'Export earnings rose across major European and North American markets.',
+                    'url' => 'https://93.184.216.34/en/export-growth',
+                    'image' => 'https://93.184.216.34/images/export.jpg',
+                    'publishedAt' => '2026-12-30T08:30:00Z',
+                    'source' => ['name' => 'Daily Star', 'url' => 'https://93.184.216.34'],
+                ]],
+            ]), 200),
+        ]);
+
+        $bnScan = app(SourceMonitorService::class)->scanSource($banglaSource, dispatchInline: true);
+        $this->assertSame('completed', $bnScan->status, (string) $bnScan->error_message);
+        $this->assertSame(1, $bnScan->new_items);
+
+        $enScan = app(SourceMonitorService::class)->scanSource($englishSource, dispatchInline: true);
+        $this->assertSame('completed', $enScan->status, (string) $enScan->error_message);
+        $this->assertSame(1, $enScan->new_items);
+
+        $bnArticle = Article::where('locale', 'bn')->where('title', 'ঢাকায় নতুন মেট্রোরেল স্টেশন চালু হয়েছে')->first();
+        $this->assertNotNull($bnArticle);
+        $this->assertFalse($bnArticle->is_ai_generated);
+        $this->assertSame('published', $bnArticle->status);
+        $this->assertSame('https://93.184.216.34/images/metro.jpg', $bnArticle->featured_image);
+
+        $enArticle = Article::where('locale', 'en')->where('title', 'Bangladesh Export Growth Reaches New Quarterly High')->first();
+        $this->assertNotNull($enArticle);
+        $this->assertFalse($enArticle->is_ai_generated);
+        $this->assertSame('published', $enArticle->status);
+        $this->assertSame('https://93.184.216.34/images/export.jpg', $enArticle->featured_image);
+    }
+
+    public function test_free_news_preset_service_installs_bangla_and_english_sources_idempotently(): void
+    {
+        $service = app(\App\Services\AiNewsroom\FreeNewsPresetService::class);
+        $first = $service->installPresets();
+        $this->assertGreaterThanOrEqual(8, $first['created']);
+        $this->assertSame(0, $first['existing']);
+
+        $second = $service->installPresets();
+        $this->assertSame(0, $second['created']);
+        $this->assertSame($first['created'], $second['existing']);
+
+        $this->assertTrue(AiNewsSource::where('language', 'bn')->where('is_enabled', true)->exists());
+        $this->assertTrue(AiNewsSource::where('language', 'en')->where('is_enabled', true)->exists());
+    }
 }

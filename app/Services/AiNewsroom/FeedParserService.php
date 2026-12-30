@@ -61,6 +61,8 @@ class FeedParserService
                     publishedAt: (string) ($entry->pubDate ?? ''),
                     metadata: [
                         'author' => $this->sanitizeText((string) ($entry->author ?? '')),
+                        'source_name' => $this->sanitizeText((string) ($entry->source ?? '')),
+                        'image_url' => $this->extractXmlImageUrl($entry),
                     ]
                 );
             }
@@ -93,6 +95,7 @@ class FeedParserService
                     publishedAt: (string) ($entry->published ?? $entry->updated ?? ''),
                     metadata: [
                         'author' => $this->sanitizeText((string) ($entry->author->name ?? '')),
+                        'image_url' => $this->extractXmlImageUrl($entry),
                     ]
                 );
             }
@@ -111,7 +114,13 @@ class FeedParserService
             throw new RuntimeException('Unable to parse JSON feed.');
         }
 
-        $rows = $decoded['articles'] ?? $decoded['items'] ?? $decoded['data'] ?? $decoded;
+        $rows = $decoded['articles']
+            ?? $decoded['results']
+            ?? $decoded['items']
+            ?? $decoded['data']
+            ?? $decoded['news']
+            ?? $decoded;
+
         if (! is_array($rows)) {
             return [];
         }
@@ -128,22 +137,69 @@ class FeedParserService
                 continue;
             }
 
-            $summary = (string) ($row['description'] ?? $row['summary'] ?? $row['excerpt'] ?? '');
+            $summary = (string) ($row['description'] ?? $row['summary'] ?? $row['snippet'] ?? $row['excerpt'] ?? '');
+            $content = $this->sanitizeText((string) ($row['content'] ?? $row['full_text'] ?? ''));
+
+            $author = $row['author'] ?? $row['creator'] ?? '';
+            if (is_array($author)) {
+                $author = implode(', ', array_filter(array_map('strval', $author)));
+            }
+
+            $category = $row['category'] ?? '';
+            if (is_array($category)) {
+                $category = implode(', ', array_filter(array_map('strval', $category)));
+            }
+
+            $sourceName = '';
+            if (isset($row['source']) && is_array($row['source'])) {
+                $sourceName = (string) ($row['source']['name'] ?? $row['source']['title'] ?? '');
+            } else {
+                $sourceName = (string) ($row['source_name'] ?? $row['source_id'] ?? '');
+            }
+
+            $imageUrl = trim((string) ($row['image_url'] ?? $row['urlToImage'] ?? $row['image'] ?? $row['thumbnail'] ?? ''));
+            if ($imageUrl !== '' && ! filter_var($imageUrl, FILTER_VALIDATE_URL)) {
+                $imageUrl = '';
+            }
 
             $items[] = $this->buildItem(
-                externalId: trim((string) ($row['id'] ?? $row['guid'] ?? $url)),
+                externalId: trim((string) ($row['article_id'] ?? $row['id'] ?? $row['uuid'] ?? $row['guid'] ?? $url)),
                 url: $url,
                 title: $title,
-                summary: $this->sanitizeText($summary),
-                publishedAt: (string) ($row['published_at'] ?? $row['publishedAt'] ?? $row['pubDate'] ?? ''),
+                summary: $this->sanitizeText($summary !== '' ? $summary : $content),
+                publishedAt: (string) ($row['published_at'] ?? $row['publishedAt'] ?? $row['pubDate'] ?? $row['date'] ?? ''),
                 metadata: [
-                    'author' => $this->sanitizeText((string) ($row['author'] ?? '')),
-                    'category' => $this->sanitizeText((string) ($row['category'] ?? '')),
+                    'author' => $this->sanitizeText((string) $author),
+                    'category' => $this->sanitizeText((string) $category),
+                    'source_name' => $this->sanitizeText($sourceName),
+                    'image_url' => $imageUrl,
+                    'content' => $content !== '' ? Str::limit($content, 4000, '...') : '',
                 ]
             );
         }
 
         return $items;
+    }
+
+    protected function extractXmlImageUrl(\SimpleXMLElement $entry): string
+    {
+        if (isset($entry->enclosure['url'])) {
+            $type = strtolower((string) ($entry->enclosure['type'] ?? 'image/'));
+            $url = trim((string) $entry->enclosure['url']);
+            if ($url !== '' && (str_starts_with($type, 'image/') || preg_match('/\.(jpe?g|png|webp|gif)(\?|$)/i', $url))) {
+                return $url;
+            }
+        }
+
+        $media = $entry->children('http://search.yahoo.com/mrss/');
+        if (isset($media->content['url'])) {
+            return trim((string) $media->content['url']);
+        }
+        if (isset($media->thumbnail['url'])) {
+            return trim((string) $media->thumbnail['url']);
+        }
+
+        return '';
     }
 
     /**

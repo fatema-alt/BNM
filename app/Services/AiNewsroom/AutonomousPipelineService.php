@@ -68,6 +68,12 @@ class AutonomousPipelineService
                 return;
             }
 
+            if ($source->writing_style === 'direct_feed') {
+                $this->processDirectFeed($sourceArticle, $jobRecord, $startTime);
+
+                return;
+            }
+
             $textConfig = $this->providerFactory->activeTextConfig();
             if (! $textConfig->hasRemainingBudget()) {
                 throw new RuntimeException('Monthly AI text API budget exhausted.');
@@ -590,5 +596,166 @@ PROMPT;
         if ($cost > 0) {
             $usage->increment('estimated_cost_usd', $cost);
         }
+    }
+
+    protected function processDirectFeed(AiNewsSourceArticle $sourceArticle, AiNewsProcessingJob $jobRecord, float $startTime): void
+    {
+        $source = $sourceArticle->source;
+        $sourceArticle->update(['status' => 'processing']);
+
+        $headline = trim((string) $sourceArticle->original_headline);
+        $summary = trim((string) ($sourceArticle->permitted_excerpt ?? ''));
+        $metadata = is_array($sourceArticle->metadata) ? $sourceArticle->metadata : [];
+        $rawContent = trim((string) ($metadata['content'] ?? ''));
+        $bodyText = $rawContent !== '' ? $rawContent : $summary;
+
+        if (mb_strlen($headline) < 4) {
+            $sourceArticle->update(['status' => 'exception']);
+            $this->holdException($sourceArticle, null, 'safety_check_failed', 'medium', 'Feed item headline is too short.');
+            $jobRecord->update(['current_step' => 'quality_check', 'status' => 'held', 'finished_at' => now()]);
+
+            return;
+        }
+
+        $jobRecord->update(['current_step' => 'category_mapping']);
+        $suggestedCatSlug = null;
+        if (! empty($metadata['category'])) {
+            $firstCat = trim(explode(',', (string) $metadata['category'])[0]);
+            $suggestedCatSlug = Str::slug($firstCat);
+        }
+
+        $resolvedCategory = $this->categoryMapper->resolveCategory(
+            $source,
+            $headline,
+            $summary,
+            $suggestedCatSlug
+        );
+
+        $paragraphs = array_filter(array_map('trim', preg_split('/\R+/', $bodyText) ?: []));
+        if (empty($paragraphs)) {
+            $paragraphs = [$headline];
+        }
+        $bodyHtml = implode('', array_map(fn (string $p) => '<p>' . e($p) . '</p>', $paragraphs));
+
+        $targetLocale = $source->target_language ?: ($source->language ?: 'bn');
+        $sourceLabel = trim((string) ($metadata['source_name'] ?? '')) ?: $source->name;
+        $externalImage = trim((string) ($metadata['image_url'] ?? ''));
+
+        $jobRecord->update(['current_step' => 'image_generation']);
+        if ($externalImage !== '' && filter_var($externalImage, FILTER_VALIDATE_URL)) {
+            $imageOutcome = [
+                'media_item_id' => null,
+                'path' => $externalImage,
+                'status' => 'external_url',
+                'cost_usd' => 0.0,
+                'metadata' => ['ai_generated' => false, 'source_image' => $externalImage],
+            ];
+            $photoCreditType = 'Agency';
+        } else {
+            $imageOutcome = $this->generateEditorialImage($sourceArticle, ['headline' => $headline, 'image_alt' => $headline]);
+            $photoCreditType = 'Illustration';
+        }
+
+        $jobRecord->update(['current_step' => 'publishing']);
+        $authorId = User::where('role', 'super_admin')->value('id') ?? User::query()->value('id');
+        $isAutoPublish = $source->publishing_mode === 'full_auto';
+
+        $article = DB::transaction(function () use (
+            $source,
+            $sourceArticle,
+            $headline,
+            $summary,
+            $bodyHtml,
+            $resolvedCategory,
+            $imageOutcome,
+            $photoCreditType,
+            $sourceLabel,
+            $targetLocale,
+            $authorId,
+            $isAutoPublish
+        ) {
+            $article = Article::create([
+                'locale' => $targetLocale,
+                'category_id' => $resolvedCategory['category_id'],
+                'author_id' => $authorId,
+                'kicker' => $sourceLabel,
+                'title' => Str::limit($headline, 250, ''),
+                'subtitle' => null,
+                'excerpt' => Str::limit($summary !== '' ? $summary : $headline, 480, ''),
+                'body' => $bodyHtml,
+                'media_item_id' => $imageOutcome['media_item_id'] ?? null,
+                'featured_image' => $imageOutcome['path'],
+                'featured_image_caption' => $targetLocale === 'bn'
+                    ? "সূত্র: {$sourceLabel}"
+                    : "Source: {$sourceLabel}",
+                'image_alt' => Str::limit($headline, 140, ''),
+                'photo_credit_type' => $photoCreditType,
+                'article_type' => 'standard',
+                'dateline' => $source->country === 'BD' ? ($targetLocale === 'bn' ? 'ঢাকা' : 'Dhaka') : $source->country,
+                'source_attribution' => $sourceLabel,
+                'source_url' => $sourceArticle->canonical_url ?: $source->attribution_url,
+                'status' => $isAutoPublish ? 'published' : 'in_review',
+                'is_breaking' => false,
+                'is_featured' => false,
+                'is_ai_generated' => false,
+                'ai_image_metadata' => $imageOutcome['metadata'],
+                'published_at' => $isAutoPublish ? ($sourceArticle->source_published_at ?? now()) : null,
+            ]);
+
+            $seoFields = $this->seoGenerator->buildSeoFields([
+                'seo_title' => $headline,
+                'meta_description' => $summary !== '' ? $summary : $headline,
+                'focus_keywords' => $sourceLabel,
+                'image_alt' => $headline,
+            ], $article);
+            $article->update($seoFields);
+
+            if ($sourceArticle->event && ! $sourceArticle->event->primary_article_id) {
+                $sourceArticle->event->update(['primary_article_id' => $article->id]);
+            }
+
+            $sourceArticle->update([
+                'published_article_id' => $article->id,
+                'status' => $isAutoPublish ? 'published' : 'review_hold',
+            ]);
+
+            if (! $isAutoPublish) {
+                $this->holdException(
+                    $sourceArticle,
+                    $article,
+                    'review_required',
+                    'low',
+                    'Source configured for Review Required mode.'
+                );
+            }
+
+            return $article;
+        });
+
+        $durationMs = (int) round((microtime(true) - $startTime) * 1000);
+
+        AiNewsGenerationLog::create([
+            'source_id' => $source->id,
+            'source_article_id' => $sourceArticle->id,
+            'article_id' => $article->id,
+            'processing_job_id' => $jobRecord->job_uuid,
+            'original_headline' => $sourceArticle->original_headline,
+            'generated_headline' => $article->title,
+            'ai_provider' => 'direct_feed',
+            'ai_model' => 'feed-passthrough',
+            'input_tokens' => 0,
+            'output_tokens' => 0,
+            'cost_estimate_usd' => 0,
+            'duration_ms' => $durationMs,
+            'image_status' => $imageOutcome['status'],
+            'verification_status' => 'direct_feed',
+            'publishing_status' => $article->status,
+        ]);
+
+        $jobRecord->update([
+            'current_step' => 'completed',
+            'status' => 'completed',
+            'finished_at' => now(),
+        ]);
     }
 }
