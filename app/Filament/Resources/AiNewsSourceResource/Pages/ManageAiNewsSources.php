@@ -30,6 +30,21 @@ class ManageAiNewsSources extends ManageRecords
                         ->success()
                         ->send();
                 }),
+            Actions\Action::make('switch_sports_only')
+                ->label('Switch to Sports-Only Mode')
+                ->icon('heroicon-o-trophy')
+                ->color('warning')
+                ->requiresConfirmation()
+                ->modalDescription('Turns ON the Sports-Only AI filter, switches BBC World to BBC Sport, and adds category=sports to NewsData.io & GNews.io.')
+                ->action(function (FreeNewsPresetService $presets) {
+                    $result = $presets->configureSportsOnly();
+
+                    Notification::make()
+                        ->title('Sports-Only Mode Activated')
+                        ->body("Sports-only filter is ON. Updated {$result['updated']} source(s) to sports feeds/APIs.")
+                        ->success()
+                        ->send();
+                }),
             Actions\CreateAction::make(),
         ];
     }

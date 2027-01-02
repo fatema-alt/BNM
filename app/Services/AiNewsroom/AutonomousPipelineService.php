@@ -42,6 +42,22 @@ class AutonomousPipelineService
             return;
         }
 
+        if (AiNewsSetting::isSportsOnly()) {
+            $isSports = app(SportsNewsFilter::class)->isSports([
+                'original_headline' => $sourceArticle->original_headline,
+                'permitted_excerpt' => $sourceArticle->permitted_excerpt,
+                'source_url' => $sourceArticle->source_url,
+                'canonical_url' => $sourceArticle->canonical_url,
+                'metadata' => $sourceArticle->metadata,
+            ], $source);
+
+            if (! $isSports) {
+                $sourceArticle->update(['status' => 'skipped_non_sports']);
+
+                return;
+            }
+        }
+
         $startTime = microtime(true);
         $jobRecord = AiNewsProcessingJob::create([
             'source_article_id' => $sourceArticle->id,

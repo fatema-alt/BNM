@@ -33,6 +33,16 @@ class AiNewsSetting extends Model
         Cache::forget('ai_newsroom_enabled');
     }
 
+    public static function isSportsOnly(): bool
+    {
+        return static::getValue('sports_only_mode', '0') === '1';
+    }
+
+    public static function setSportsOnly(bool $enabled): void
+    {
+        static::setValue('sports_only_mode', $enabled ? '1' : '0');
+    }
+
     public static function getValue(string $key, ?string $default = null): ?string
     {
         if (self::$memoryCache === null) {

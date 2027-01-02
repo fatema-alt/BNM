@@ -17,6 +17,7 @@ class SourceMonitorService
         private readonly FeedParserService $feedParser,
         private readonly DuplicateDetectionService $duplicateDetector,
         private readonly AdminNotificationService $notifier,
+        private readonly ?SportsNewsFilter $sportsFilter = null,
     ) {}
 
     public function scanSource(AiNewsSource $source, bool $dispatchInline = false): AiNewsSourceScan
@@ -76,7 +77,14 @@ class SourceMonitorService
                 ->where('created_at', '>=', now()->subHour())
                 ->count();
 
+            $sportsOnly = AiNewsSetting::isSportsOnly();
+            $sportsFilter = $this->sportsFilter ?? app(SportsNewsFilter::class);
+
             foreach ($items as $item) {
+                if ($sportsOnly && ! $sportsFilter->isSports($item, $source)) {
+                    continue;
+                }
+
                 $dup = $this->duplicateDetector->evaluate($source->id, $item);
                 if ($dup['is_duplicate']) {
                     $dupCount++;

@@ -190,4 +190,45 @@ class FreeNewsPresetService
 
         return ['created' => $created, 'existing' => $existing];
     }
+
+    /**
+     * Switch existing news sources and AI Newsroom settings to Sports-Only mode.
+     *
+     * @return array{updated: int}
+     */
+    public function configureSportsOnly(): array
+    {
+        \App\Models\AiNewsSetting::setSportsOnly(true);
+
+        $sportsCategoryId = Category::where('slug', 'sports')->value('id');
+        $updated = 0;
+
+        $sources = AiNewsSource::all();
+        foreach ($sources as $source) {
+            $changes = [];
+            if ($sportsCategoryId) {
+                $changes['default_category_id'] = $sportsCategoryId;
+            }
+
+            if ($source->name === 'BBC World News (English)' || str_contains((string) $source->feed_url, 'feeds.bbci.co.uk/news/world/rss.xml')) {
+                $changes['name'] = 'BBC Sport (English)';
+                $changes['website_url'] = 'https://www.bbc.com/sport';
+                $changes['feed_url'] = 'https://feeds.bbci.co.uk/sport/rss.xml';
+            }
+
+            if ($source->source_type === 'news_api' && filled($source->api_endpoint)) {
+                $endpoint = (string) $source->api_endpoint;
+                if ((str_contains($endpoint, 'newsdata.io') || str_contains($endpoint, 'gnews.io')) && ! str_contains($endpoint, 'category=')) {
+                    $changes['api_endpoint'] = $endpoint . (str_contains($endpoint, '?') ? '&' : '?') . 'category=sports';
+                }
+            }
+
+            if ($changes !== []) {
+                $source->update($changes);
+                $updated++;
+            }
+        }
+
+        return ['updated' => $updated];
+    }
 }

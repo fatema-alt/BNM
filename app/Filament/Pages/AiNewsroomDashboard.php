@@ -47,8 +47,25 @@ class AiNewsroomDashboard extends Page
     protected function getHeaderActions(): array
     {
         $enabled = AiNewsSetting::isEnabled();
+        $sportsOnly = AiNewsSetting::isSportsOnly();
 
         return [
+            Actions\Action::make('toggle_sports_only')
+                ->label($sportsOnly ? 'Sports-Only Filter: ON' : 'Sports-Only Filter: OFF')
+                ->icon('heroicon-o-trophy')
+                ->color($sportsOnly ? 'success' : 'gray')
+                ->action(function () use ($sportsOnly) {
+                    abort_unless(PermissionMatrix::userCan('manage_ai'), 403);
+                    AiNewsSetting::setSportsOnly(! $sportsOnly);
+
+                    Notification::make()
+                        ->title(! $sportsOnly ? 'Sports-Only Filter Turned ON' : 'Sports-Only Filter Turned OFF')
+                        ->body(! $sportsOnly
+                            ? 'Only sports news will be imported and published.'
+                            : 'All news categories will be imported.')
+                        ->success()
+                        ->send();
+                }),
             Actions\Action::make('toggle_ai_newsroom')
                 ->label($enabled ? 'Turn OFF AI Newsroom' : 'Turn ON AI Newsroom')
                 ->icon($enabled ? 'heroicon-o-pause-circle' : 'heroicon-o-play-circle')

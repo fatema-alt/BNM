@@ -499,4 +499,54 @@ XML;
         $this->assertTrue(AiNewsSource::where('language', 'bn')->where('is_enabled', true)->exists());
         $this->assertTrue(AiNewsSource::where('language', 'en')->where('is_enabled', true)->exists());
     }
+
+    public function test_sports_only_mode_filters_non_sports_news_and_configures_sports_sources(): void
+    {
+        $presets = app(\App\Services\AiNewsroom\FreeNewsPresetService::class);
+        $presets->installPresets();
+        $presets->configureSportsOnly();
+
+        $this->assertTrue(AiNewsSetting::isSportsOnly());
+        $this->assertDatabaseHas('ai_news_sources', [
+            'name' => 'BBC Sport (English)',
+            'feed_url' => 'https://feeds.bbci.co.uk/sport/rss.xml',
+        ]);
+        $this->assertDatabaseHas('ai_news_sources', [
+            'name' => 'NewsData.io Free API (বাংলা)',
+            'api_endpoint' => 'https://newsdata.io/api/1/latest?country=bd&language=bn&category=sports',
+        ]);
+
+        $source = AiNewsSource::create([
+            'name' => 'Mixed Feed Test',
+            'website_url' => 'https://93.184.216.34',
+            'feed_url' => 'https://93.184.216.34/mixed.xml',
+            'source_type' => 'rss',
+            'language' => 'bn',
+            'target_language' => 'bn',
+            'permission_status' => 'authorized',
+            'publishing_mode' => 'full_auto',
+            'writing_style' => 'direct_feed',
+            'generate_images' => true,
+        ]);
+
+        Http::fake([
+            'https://93.184.216.34/mixed.xml' => Http::response(
+                '<rss version="2.0"><channel>' .
+                '<item><guid>s1</guid><title>সাকিবের সেঞ্চুরিতে বিপিএলে জিতল দল</title><link>https://93.184.216.34/s1</link><description>ক্রিকেট ম্যাচের বিবরণ।</description><enclosure url="https://93.184.216.34/c1.jpg" type="image/jpeg"/></item>' .
+                '<item><guid>p1</guid><title>নতুন কর নীতিমালা ঘোষণা করলো অর্থ মন্ত্রণালয়</title><link>https://93.184.216.34/p1</link><description>বাজেট ও রাজস্ব সংক্রান্ত খবর।</description><enclosure url="https://93.184.216.34/p1.jpg" type="image/jpeg"/></item>' .
+                '</channel></rss>',
+                200
+            ),
+        ]);
+
+        $beforeArticles = Article::count();
+        $scan = app(SourceMonitorService::class)->scanSource($source, dispatchInline: true);
+
+        $this->assertSame('completed', $scan->status);
+        $this->assertSame(2, $scan->items_found);
+        $this->assertSame(1, $scan->new_items);
+        $this->assertSame($beforeArticles + 1, Article::count());
+        $this->assertDatabaseHas('articles', ['title' => 'সাকিবের সেঞ্চুরিতে বিপিএলে জিতল দল']);
+        $this->assertDatabaseMissing('articles', ['title' => 'নতুন কর নীতিমালা ঘোষণা করলো অর্থ মন্ত্রণালয়']);
+    }
 }
